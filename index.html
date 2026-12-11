@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议协作中枢 · 交互演示</title>
+<meta name="description" content="查看会议 Agent、个人 Agent 和两层认知的关系，并用一份模拟会议转写跑通信息确认流程。">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #15223a;
+    --muted: #536178;
+    --line: #dce3ef;
+    --paper: #f3f6fc;
+    --blue: #3448cf;
+    --blue-deep: #2536aa;
+    --board: #111c35;
+    --board-text: #d2dcf3;
+    --board-line: #8b9af2;
+    --teal: #95e5d2;
+    --radius: 18px;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; color: var(--ink); background: var(--paper); font-size: 16px; line-height: 1.6; }
+  button, textarea, select { font: inherit; }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid #5368ed; outline-offset: 3px;
+  }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.25rem, 5.6vw, 4.25rem); letter-spacing: -.045em; line-height: 1.12; }
+  h2 { font-size: clamp(1.55rem, 3.1vw, 2.25rem); line-height: 1.2; letter-spacing: -.035em; }
+  h3 { font-size: 1.125rem; line-height: 1.35; }
+  .wrap { width: min(100% - 64px, 1192px); margin-inline: auto; }
+  .topbar { border-bottom: 1px solid var(--line); background: #fff; }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 65px; }
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 700; white-space: nowrap; }
+  .brand-mark { position: relative; width: 29px; height: 29px; border-radius: 8px; background: var(--blue); }
+  .brand-mark::before { content: ""; position: absolute; inset: 7px 15px 7px 7px; border-block: 2px solid #fff; }
+  .brand-mark::after { content: ""; position: absolute; inset: 8px 7px 8px 12px; border-left: 2px solid #fff; border-right: 2px solid #fff; transform: skewY(-26deg); }
+  nav { display: flex; align-items: center; gap: clamp(12px, 3vw, 28px); }
+  nav a { color: var(--muted); text-decoration: none; font-size: .9rem; white-space: nowrap; }
+  nav a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
+  .hero { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding-block: 40px 26px; }
+  .hero p { margin-top: 12px; color: var(--muted); }
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px;
+    min-height: 42px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink);
+    background: #fff; text-decoration: none; cursor: pointer; font-size: .9rem; font-weight: 650;
+  }
+  .button:hover { background: #ebeffa; border-color: #aebbe0; }
+  .button.primary { color: #fff; background: var(--blue); border-color: var(--blue); }
+  .button.primary:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
+  .button:disabled { opacity: .58; cursor: default; }
+  .board {
+    border-radius: var(--radius); padding: 25px 29px 20px; color: #fff; overflow: hidden;
+    background: radial-gradient(ellipse at 41% -10%, #293775 0, transparent 57%), var(--board);
+    box-shadow: 0 16px 32px -22px #283873;
+  }
+  .board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 17px; }
+  .board-head h2 { font-size: 1.3rem; letter-spacing: 0; }
+  .legend { display: flex; gap: 15px; flex-wrap: wrap; font-size: .82rem; color: var(--board-text); }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend i { width: 21px; border-top: 2px solid var(--board-line); }
+  .legend .dashed { border-top-style: dashed; border-color: var(--teal); }
+  .diagram {
+    display: grid; align-items: stretch;
+    grid-template-columns: minmax(0,.95fr) 32px minmax(0,1.23fr) 52px minmax(0,1.27fr) 30px minmax(0,.95fr);
+    grid-template-rows: auto repeat(3,minmax(60px, auto)); row-gap: 10px;
+  }
+  .column-label { align-self: end; padding-left: 3px; color: #aab9db; font-size: .8125rem; }
+  .column-label:nth-child(1) { grid-area: 1 / 1; }
+  .column-label:nth-child(2) { grid-area: 1 / 3; }
+  .column-label:nth-child(3) { grid-area: 1 / 5; }
+  .column-label:nth-child(4) { grid-area: 1 / 7; }
+  .node { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; background: #1d2a48; border: 1px solid #4a5e85; border-radius: 11px; }
+  .node strong, .node small { display: block; overflow-wrap: anywhere; }
+  .node small { color: var(--board-text); font-size: .78rem; margin-top: 2px; line-height: 1.4; }
+  .node.center { background: #303e87; border-color: #8293ef; box-shadow: 0 0 18px #5267dc35; }
+  .node.personal { background: #1a3048; border-color: #4c7d8b; }
+  .node-icon {
+    flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; font-size: .78rem;
+    font-weight: 700; color: #e3e9ff; background: #394a76;
+  }
+  .center .node-icon { background: #4d60bf; }
+  .personal .node-icon, .owner .node-icon { color: #baf0e3; background: #2b4e57; }
+  .meeting { grid-area: 3 / 1; }
+  .center { grid-area: 3 / 3; }
+  .first { grid-row: 2; }
+  .second { grid-row: 3; }
+  .third { grid-row: 4; }
+  .node.personal { grid-column: 5; }
+  .node.owner { grid-column: 7; }
+  .wire { position: relative; align-self: center; width: 100%; border-top: 2px solid var(--board-line); }
+  .wire::after { content: ""; position: absolute; top: -5px; right: 2px; width: 7px; height: 7px; border-top: 2px solid var(--board-line); border-right: 2px solid var(--board-line); transform: rotate(45deg); }
+  .inlet { grid-area: 3 / 2; }
+  .branch { grid-column: 4; margin-left: 45%; width: 55%; }
+  .branch.second { margin-left: 0; width: 100%; }
+  .trunk { grid-area: 2 / 4 / 5 / 5; position: relative; pointer-events: none; }
+  .trunk::before { content: ""; position: absolute; left: 45%; top: 16.7%; bottom: 16.7%; border-left: 2px solid var(--board-line); }
+  .owner-wire { grid-column: 6; border-color: var(--teal); border-top-style: dashed; }
+  .owner-wire::after { border-color: var(--teal); }
+  .return-note { margin-top: 10px; color: var(--board-text); font-size: .82rem; text-align: center; }
+  .knowledge { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr); gap: 12px; padding-top: 14px; margin-top: 15px; border-top: 1px solid #ffffff2d; }
+  .knowledge > div { min-width: 0; padding: 9px 11px; border-radius: 9px; background: #ffffff0d; border: 1px solid #ffffff1c; }
+  .knowledge > .comparison { background: #75c9d31b; border-color: #75c9d360; }
+  .knowledge strong { display: block; font-size: .9rem; font-weight: 700; }
+  .knowledge small { display: block; color: var(--board-text); font-size: .81rem; line-height: 1.4; }
+  .source-note { margin-top: 12px; font-size: .82rem; color: var(--board-text); }
+  .source-note strong { color: #c6cfff; margin-right: 8px; }
+  #demo { padding-block: 44px 54px; scroll-margin-top: 12px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+  .section-head p { color: var(--muted); margin-top: 6px; }
+  .mode { padding: 4px 10px; border-radius: 7px; color: #3949a6; background: #e8ecff; font-size: .82rem; }
+  .workspace { display: grid; grid-template-columns: minmax(0,.86fr) minmax(0,1.42fr); gap: 16px; align-items: start; }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 17px; }
+  .panel-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .actions .button { min-height: 36px; padding: 5px 10px; font-size: .82rem; }
+  textarea {
+    margin-top: 12px; width: 100%; min-height: 236px; resize: vertical; display: block;
+    padding: 11px 12px; border: 1px solid #c9d3e6; border-radius: 9px; line-height: 1.7; color: var(--ink); background: #f8faff;
+  }
+  .input-meta { margin-top: 8px; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+  .input-hint { margin-top: 7px; color: var(--muted); font-size: .82rem; }
+  .run-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .run-row .primary { flex: 1; }
+  .steps { list-style: none; padding: 0; margin: 0 0 11px; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+  .steps li { text-align: center; border-radius: 7px; padding: 6px 3px; color: #536178; background: #eff2f8; font-size: .82rem; }
+  .steps li.running { color: #233eb2; background: #e4eaff; font-weight: 700; }
+  .steps li.done { color: #145944; background: #dff4ea; }
+  .status-line { color: var(--muted); min-height: 26px; font-size: .9rem; }
+  .summary { padding: 11px 13px; margin-top: 6px; background: #eef1ff; border-left: 3px solid #6576e5; border-radius: 0 8px 8px 0; }
+  .summary p { font-size: .9rem; margin-top: 3px; }
+  .empty { color: var(--muted); padding: 24px 10px 17px; text-align: center; }
+  .reports { margin-top: 10px; }
+  .report { border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; margin-top: 9px; }
+  .report header { display: flex; align-items: start; justify-content: space-between; gap: 9px; margin-bottom: 8px; }
+  .report h3 { overflow-wrap: anywhere; }
+  .question { font-size: .88rem; color: var(--muted); }
+  .tag { flex: 0 0 auto; border-radius: 5px; padding: 3px 7px; color: #225b48; background: #dff4ea; font-size: .78rem; font-weight: 700; }
+  .tag.delta { color: #8b470c; background: #fff0d6; }
+  .tag.pending { color: #93421f; background: #ffe9dd; }
+  .tag.verified { color: #3348a5; background: #e8eeff; }
+  .claims { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .claim { min-width: 0; background: #eef2fc; padding: 7px 9px; border-radius: 7px; overflow-wrap: anywhere; }
+  .claim.personal-claim { background: #eaf6f2; }
+  .claim b { display: block; font-size: .78rem; color: #465575; }
+  .claim p { font-size: .9rem; }
+  .finding { margin-top: 8px; font-size: .88rem; }
+  details { margin-top: 6px; color: var(--muted); font-size: .82rem; }
+  summary { width: fit-content; cursor: pointer; }
+  details p { margin-top: 5px; overflow-wrap: anywhere; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
+  .controls .button { min-height: 34px; padding: 4px 9px; font-size: .82rem; }
+  .reply { padding: 10px; margin-top: 8px; background: #f4f6fc; border-radius: 8px; }
+  .reply label { display: block; font-size: .875rem; font-weight: 700; }
+  .reply select { max-width: 100%; min-height: 38px; border: 1px solid #a7b6d0; border-radius: 7px; background: #fff; color: var(--ink); padding-inline: 8px; }
+  .changes { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 7px; }
+  .changes ul { margin: 5px 0 0; padding-left: 19px; }
+  @media (max-width: 1000px) {
+    .wrap { width: min(100% - 40px, 1192px); }
+    .board { padding-inline: 21px; }
+    .node { gap: 7px; padding-inline: 8px; font-size: .88rem; }
+    .node-icon { flex-basis: 23px; height: 25px; }
+    .diagram { grid-template-columns: minmax(0,.9fr) 23px minmax(0,1.12fr) 32px minmax(0,1.35fr) 22px minmax(0,.88fr); }
+  }
+  @media (max-width: 730px) {
+    .workspace { grid-template-columns: 1fr; }
+    .hero { align-items: start; padding-block: 28px 20px; }
+    .hero p { margin-top: 8px; }
+    .hero .button { white-space: nowrap; margin-top: 3px; }
+    .board-head { flex-wrap: wrap; }
+    .diagram {
+      grid-template-columns: 12px minmax(0,1.05fr) 18px minmax(0,.95fr);
+      grid-template-rows: auto 13px auto 19px auto repeat(3,minmax(55px,auto)); row-gap: 6px;
+    }
+    .column-label:nth-child(-n+2) { display: none; }
+    .column-label:nth-child(3) { grid-area: 5 / 2; }
+    .column-label:nth-child(4) { grid-area: 5 / 4; }
+    .meeting { grid-area: 1 / 1 / 2 / 5; }
+    .center { grid-area: 3 / 1 / 4 / 5; }
+    .inlet { grid-area: 2 / 1 / 3 / 5; justify-self: center; align-self: stretch; border-top: 0; width: 0; border-left: 2px solid var(--board-line); }
+    .trunk { grid-area: 4 / 1 / 9 / 2; }
+    .trunk::before { left: 2px; top: -6px; bottom: 28px; }
+    .inlet::after { top: auto; right: -4px; bottom: 0; transform: rotate(135deg); }
+    .branch, .branch.second { grid-column: 1; margin-left: 2px; width: calc(100% - 2px); }
+    .branch::after { display: none; }
+    .node.personal { grid-column: 2; }
+    .node.owner { grid-column: 4; }
+    .owner-wire { grid-column: 3; }
+    .first { grid-row: 6; }
+    .second { grid-row: 7; }
+    .third { grid-row: 8; }
+  }
+  @media (max-width: 460px) {
+    .wrap { width: calc(100% - 26px); }
+    .topbar .wrap { min-height: 54px; }
+    .brand { font-size: .9rem; gap: 7px; }
+    .brand-mark { width: 26px; height: 26px; }
+    nav { gap: 9px; }
+    nav a { font-size: .81rem; }
+    .hero { display: block; }
+    .hero .button { margin-top: 12px; }
+    .board { padding: 17px 12px 15px; }
+    .node { font-size: .85rem; }
+    .node small { font-size: .75rem; }
+    .knowledge { gap: 6px; }
+    .knowledge > div { padding: 7px 6px; }
+    .knowledge strong { font-size: .81rem; }
+    .knowledge small { font-size: .75rem; }
+    #demo { padding-block: 31px 36px; }
+    .panel { padding: 12px; }
+    .steps li { font-size: .75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>会议协作中枢</a>
+    <nav aria-label="页面导航"><a href="#architecture">框架图</a><a href="#demo">链路演示</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>会议协作中枢</h1>
+      <p>会议 Agent 先向个人 Agent 查证，只在需要本人时打扰。</p>
+    </div>
+    <a href="#demo" class="button primary">打开链路演示</a>
+  </div>
+  <section class="board" id="architecture" aria-labelledby="architectureTitle">
+    <div class="board-head">
+      <h2 id="architectureTitle">角色与认知框架</h2>
+      <div class="legend" aria-label="连线说明">
+        <span><i aria-hidden="true"></i>分发问题与回传答复</span>
+        <span><i class="dashed" aria-hidden="true"></i>按需请本人确认</span>
+      </div>
+    </div>
+    <div class="diagram" role="group" aria-label="会议方连接会议专属 Agent，由会议 Agent 并行对接测试、研发和发布的个人 Agent，每个个人 Agent 与对应本人对齐认知。">
+      <div class="column-label" aria-hidden="true">会议现场</div>
+      <div class="column-label" aria-hidden="true">持续跟会</div>
+      <div class="column-label" aria-hidden="true">相关方的个人 Agent</div>
+      <div class="column-label" aria-hidden="true">对应本人</div>
+      <div class="node meeting"><div class="node-icon" aria-hidden="true">会</div><div><strong>会议方</strong><small>提出要核对的事项</small></div></div>
+      <div class="wire inlet" aria-hidden="true"></div>
+      <div class="node center"><div class="node-icon" aria-hidden="true">AI</div><div><strong>会议专属 Agent</strong><small>识别相关方 · 统一分发</small></div></div>
+      <div class="trunk" aria-hidden="true"></div>
+      <div class="wire branch first" aria-hidden="true"></div>
+      <div class="wire branch second" aria-hidden="true"></div>
+      <div class="wire branch third" aria-hidden="true"></div>
+      <div class="node personal first"><div class="node-icon" aria-hidden="true">AI</div><div><strong>林晓的个人 Agent</strong><small>核对回归测试</small></div></div>
+      <div class="node personal second"><div class="node-icon" aria-hidden="true">AI</div><div><strong>周航的个人 Agent</strong><small>核对修复与版本</small></div></div>
+      <div class="node personal third"><div class="node-icon" aria-hidden="true">AI</div><div><strong>陈雨的个人 Agent</strong><small>核对发布窗口</small></div></div>
+      <div class="wire owner-wire first" aria-hidden="true"></div>
+      <div class="wire owner-wire second" aria-hidden="true"></div>
+      <div class="wire owner-wire third" aria-hidden="true"></div>
+      <div class="node owner first"><div class="node-icon" aria-hidden="true">林</div><div><strong>林晓</strong><small>测试负责人</small></div></div>
+      <div class="node owner second"><div class="node-icon" aria-hidden="true">周</div><div><strong>周航</strong><small>研发负责人</small></div></div>
+      <div class="node owner third"><div class="node-icon" aria-hidden="true">陈</div><div><strong>陈雨</strong><small>发布负责人</small></div></div>
+    </div>
+    <p class="return-note">个人 Agent 的答复回到会议 Agent，由它汇总给会议方。</p>
+    <div class="knowledge">
+      <div><strong>团队共识</strong><small>会议 Agent 提供已确认的口径</small></div>
+      <div class="comparison"><strong>对照与回传</strong><small>个人 Agent 找出两边的差异及依据</small></div>
+      <div><strong>个人认知</strong><small>本人和自己的 Agent 对齐、更新</small></div>
+    </div>
+    <p class="source-note"><strong>CircleNote</strong>Agent 可按权限调用的知识来源，也供人查看事情的现状与依据。</p>
+  </section>
+
+  <section id="demo" aria-labelledby="demoTitle">
+    <div class="section-head">
+      <div><h2 id="demoTitle">链路演示</h2><p>用一段发布会转写，试跑从识别相关方到汇总答复的全过程。</p></div>
+      <span class="mode">本地模拟</span>
+    </div>
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <h3><label for="transcript">会议转写</label></h3>
+          <div class="actions">
+            <button class="button" id="sampleButton" type="button">载入示例</button>
+            <button class="button" id="importButton" type="button">导入文字稿</button>
+            <input id="fileInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+          </div>
+        </div>
+        <textarea id="transcript" rows="7" spellcheck="false" placeholder="粘贴会议转写"></textarea>
+        <p class="input-meta" id="inputMeta" aria-live="polite"></p>
+        <p class="input-hint">识别和答复范围为示例中的测试、研发和发布事项。认知对照使用模拟资料。</p>
+        <div class="run-row"><button id="runButton" class="button primary" type="button">运行会议 Agent</button></div>
+      </div>
+      <div class="panel" aria-label="会议 Agent 返回结果">
+        <ol class="steps" aria-label="处理进度">
+          <li>读取转写</li><li>识别相关方</li><li>分发与对照</li><li>回传会议</li>
+        </ol>
+        <p class="status-line" id="status" role="status"></p>
+        <div class="summary" id="summary" hidden><strong>回传给会议方</strong><p id="summaryText"></p></div>
+        <p class="empty" id="empty">运行后查看找到了谁、两边怎么理解，以及哪些问题要本人确认。</p>
+        <div id="reports" class="reports"></div>
+        <details id="changes" class="changes" hidden><summary>本次对齐记录</summary><ul id="changeList"></ul></details>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const sample = [
+  "09:00 主持人：移动端 2.8 发版前，有三件事要确认。",
+  "09:01 产品：请林晓确认登录、支付两条关键回归是否通过。",
+  "09:02 主持人：团队记录上写闪退修复已经进了 RC2，找周航核对一下这个包。",
+  "09:03 产品：我们已同意最多灰度 10%。请陈雨确认今晚 22:00 的发布窗口能不能用。",
+  "09:04 主持人：先把这三条答复带回来，有确切结果再定上线。"
+].join("\n");
+
+const roles = [
+  {
+    id: "test",
+    name: "林晓",
+    role: "测试负责人",
+    question: "登录、支付两条关键回归是否通过？",
+    matches: /林晓|测试|回归/,
+    team: {
+      key: "passed",
+      text: "登录、支付关键回归均已通过。",
+      source: "团队发版清单 · 回归测试"
+    },
+    personal: {
+      key: "passed",
+      text: "我已确认登录和支付两项回归通过。",
+      source: "林晓已确认 · 模拟测试报告 T-214"
+    },
+    agreement: "回归结果一致。已把测试报告带回会上。",
+    brief: "关键回归已通过"
+  },
+  {
+    id: "engineering",
+    name: "周航",
+    role: "研发负责人",
+    question: "闪退修复已经进入 RC2 吗？",
+    matches: /周航|闪退|修复|合入|候选包|\bRC\d+\b/i,
+    team: {
+      key: "rc2",
+      text: "闪退修复已进入 RC2。",
+      source: "团队发版清单 · RC2 构建"
+    },
+    personal: {
+      key: "main",
+      text: "修复已合入主分支，RC2 的构建发生在合入之前。",
+      source: "周航已确认 · 模拟合入记录与 RC2 构建日志"
+    },
+    disagreement: "版本口径有差异。周航的 Agent 核对到构建早于合入，建议更新团队清单。",
+    agreement: "团队清单已与构建记录对齐。",
+    brief: "RC2 尚未包含修复"
+  },
+  {
+    id: "release",
+    name: "陈雨",
+    role: "发布负责人",
+    question: "今晚 22:00 能按 10% 灰度发布吗？",
+    matches: /陈雨|灰度|发布窗口|发版窗口|值班|22[：:]00/,
+    team: {
+      key: "pending",
+      text: "灰度上限为 10%，发布时间待发布负责人确认。",
+      source: "团队会议共识 · 灰度上限与审批"
+    },
+    personal: {
+      key: "draft",
+      text: "我按 22:00 写过预案，尚未确认值班窗口。",
+      source: "陈雨已确认 · 模拟个人发版预案"
+    },
+    disagreement: "22:00 目前是个人预案。发布窗口须由陈雨确认，个人 Agent 已备好单独的问题。",
+    agreement: "发布窗口已按本人答复更新到团队共识。",
+    options: [
+      { key: "approved", text: "确认 22:00 可用，灰度上限 10%。", brief: "22:00 窗口已确认，灰度上限 10%" },
+      { key: "blocked", text: "今晚窗口不可用，发布改期，灰度上限仍为 10%。", brief: "今晚窗口不可用，发布改期" }
+    ]
+  }
+];
+
+const lookForRequest = /确认|核对|找.{0,7}(?:问|看)|看一下|看下|是否|能不能|能否|可不可以|检查|验证|帮.{0,4}看|问一下|请[林周陈]|[？?]/;
+const elements = Object.fromEntries(
+  ["transcript", "inputMeta", "sampleButton", "importButton", "fileInput", "runButton",
+   "status", "summary", "summaryText", "empty", "reports", "changes", "changeList"]
+    .map(id => [id, document.getElementById(id)])
+);
+const steps = [...document.querySelectorAll(".steps li")];
+const state = {
+  origin: "模拟转写 · 可直接编辑或导入 UTF-8 文字稿",
+  phase: -1,
+  runId: 0,
+  inputId: 0,
+  routes: [],
+  team: new Map(),
+  personal: new Map(),
+  changes: []
+};
+
+function resetKnowledge() {
+  state.team = new Map(roles.map(role => [role.id, role.team]));
+  state.personal = new Map(roles.map(role => [role.id, role.personal]));
+  state.changes = [];
+}
+
+function routeTranscript(text) {
+  const lines = text.split(/\n|(?<=[。！？!?；;])/u).map(line => line.trim()).filter(Boolean);
+  return roles.flatMap(role => {
+    const matched = lines.find(line => role.matches.test(line) && lookForRequest.test(line));
+    return matched ? [{ role, excerpt: matched }] : [];
+  });
+}
+
+function reportFor(route) {
+  const { role } = route;
+  const team = state.team.get(role.id);
+  const personal = state.personal.get(role.id);
+  let status;
+  if (team.key === personal.key) status = "aligned";
+  else if (role.id === "release") status = personal.key === "draft" ? "pending" : "confirmed";
+  else status = "delta";
+
+  return {
+    ...route, team, personal, status,
+    finding: {
+      aligned: role.agreement,
+      pending: role.disagreement,
+      delta: role.disagreement,
+      confirmed: "个人 Agent 已与陈雨对齐并回传本人答复，等待会议方更新团队共识。"
+    }[status],
+    brief: personal.brief ?? role.brief
+  };
+}
+
+function node(tag, className, value) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (value !== undefined) item.textContent = value;
+  return item;
+}
+
+function button(label, kind = "") {
+  const item = node("button", ("button " + kind).trim(), label);
+  item.type = "button";
+  return item;
+}
+
+function claim(label, knowledge, extraClass = "") {
+  const box = node("div", ("claim " + extraClass).trim());
+  box.append(node("b", "", label), node("p", "", knowledge.text));
+  return box;
+}
+
+function addOwnerReply(article, { role }) {
+  const ask = button("请陈雨本人确认", "primary");
+  const controls = node("div", "controls");
+  const reply = node("div", "reply");
+  const label = node("label", "", "陈雨的模拟回复");
+  const select = node("select");
+  const send = button("回传本人答复", "primary");
+  select.id = "ownerAnswer";
+  label.htmlFor = select.id;
+  reply.hidden = true;
+  for (const option of role.options) {
+    const choice = node("option", "", option.text);
+    choice.value = option.key;
+    select.append(choice);
+  }
+  const formControls = node("div", "controls");
+  formControls.append(select, send);
+  reply.append(label, formControls);
+  controls.append(ask);
+  article.append(controls, reply);
+  ask.addEventListener("click", () => {
+    reply.hidden = !reply.hidden;
+    ask.setAttribute("aria-expanded", String(!reply.hidden));
+    if (!reply.hidden) select.focus();
+  });
+  ask.setAttribute("aria-expanded", "false");
+  send.addEventListener("click", () => {
+    const option = role.options.find(choice => choice.key === select.value);
+    state.personal.set(role.id, { ...option, source: "陈雨本人答复 · 本次演示" });
+    state.changes.push("陈雨回复「" + option.text + "」并与个人 Agent 对齐。");
+    render("已回传本人答复。会议方可以更新团队共识。", role.id);
+  });
+}
+
+function addTeamUpdate(article, { role, personal }) {
+  const adopt = button("采纳到团队共识");
+  const controls = node("div", "controls");
+  controls.append(adopt);
+  article.append(controls);
+  adopt.addEventListener("click", () => {
+    state.team.set(role.id, { ...personal, source: "会议方本次采纳 · 依据 " + personal.source });
+    state.changes.push("会议方更新「" + role.question + "」的团队口径。");
+    render("已更新团队共识。", role.id);
+  });
+}
+
+function renderReport(report) {
+  const { role, team, personal, status } = report;
+  const article = node("article", "report");
+  article.id = "report-" + role.id;
+  article.tabIndex = -1;
+  const header = node("header");
+  const heading = node("div");
+  heading.append(
+    node("h3", "", role.name + " · " + role.role),
+    node("p", "question", role.question)
+  );
+  header.append(heading, node("span", "tag " + (status === "confirmed" ? "verified" : status), {
+    aligned: "认知一致",
+    pending: "需本人确认",
+    delta: "认知差异",
+    confirmed: "本人已回复"
+  }[status]));
+  const claims = node("div", "claims");
+  claims.append(claim("团队共识 · 会议 Agent", team), claim("个人认知 · 个人 Agent", personal, "personal-claim"));
+  const details = node("details");
+  details.append(
+    node("summary", "", "查看转写和依据"),
+    node("p", "", "会议转写「" + report.excerpt + "」"),
+    node("p", "", "团队依据 · " + team.source),
+    node("p", "", "个人依据 · " + personal.source)
+  );
+  article.append(header, claims, node("p", "finding", report.finding), details);
+  if (status === "pending") addOwnerReply(article, report);
+  if (status === "delta" || status === "confirmed") addTeamUpdate(article, report);
+  return article;
+}
+
+function render(message, focusRole) {
+  const reportList = state.phase === steps.length ? state.routes.map(reportFor) : [];
+  const running = state.phase >= 0 && state.phase < steps.length;
+  elements.status.textContent = message;
+  elements.runButton.disabled = running || !elements.transcript.value.trim();
+  elements.runButton.textContent = running ? "会议 Agent 正在处理…" : "运行会议 Agent";
+  elements.inputMeta.textContent = state.origin;
+  steps.forEach((step, index) => {
+    step.className = index < state.phase ? "done" : index === state.phase ? "running" : "";
+    if (index === state.phase) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+
+  elements.summary.hidden = reportList.length === 0;
+  elements.summaryText.textContent = reportList.map(report => {
+    if (report.status === "pending") return "发布窗口待陈雨确认";
+    if (report.status === "delta") return report.brief + "，与团队记录有差异";
+    if (report.status === "confirmed") return report.brief + "，待同步至团队";
+    return report.brief;
+  }).join("。") + (reportList.length > 0 ? "。" : "");
+
+  elements.empty.hidden = running || reportList.length > 0;
+  elements.empty.textContent = state.phase === steps.length
+    ? "当前演示可以识别测试回归、修复合入和发布窗口问题。可载入示例重试。"
+    : "运行后查看找到了谁、两边怎么理解，以及哪些问题要本人确认。";
+  elements.reports.replaceChildren(...reportList.map(renderReport));
+  elements.changes.hidden = state.changes.length === 0;
+  elements.changeList.replaceChildren(...state.changes.map(change => node("li", "", change)));
+  if (focusRole) document.getElementById("report-" + focusRole)?.focus({ preventScroll: true });
+}
+
+function invalidateRun() {
+  state.runId += 1;
+  state.phase = -1;
+  state.routes = [];
+}
+
+function loadSample() {
+  state.inputId += 1;
+  invalidateRun();
+  resetKnowledge();
+  state.origin = "模拟转写 · 可直接编辑或导入 UTF-8 文字稿";
+  elements.transcript.value = sample;
+  render("示例转写已就绪。");
+}
+
+async function run() {
+  const text = elements.transcript.value.trim();
+  if (!text) return;
+  const runId = ++state.runId;
+  const messages = ["正在读取转写。", "正在识别会上需要确认的事项和相关方。",
+    "正在把问题和团队口径分发给个人 Agent。", "正在汇总对照结果和依据。"];
+  for (const [phase, message] of messages.entries()) {
+    state.phase = phase;
+    render(message);
+    if (phase === 1) state.routes = routeTranscript(text);
+    await new Promise(resolve => setTimeout(resolve, 210));
+    if (runId !== state.runId) return;
+  }
+  state.phase = steps.length;
+  render(state.routes.length
+    ? "已联系 " + state.routes.length + " 位相关方的个人 Agent 并收齐答复。"
+    : "这段文字里没有识别到预设的确认事项。");
+}
+
+elements.transcript.addEventListener("input", () => {
+  state.inputId += 1;
+  invalidateRun();
+  state.origin = "已编辑转写 · 修改后可重新运行";
+  render(elements.transcript.value.trim() ? "转写已修改，等待运行。" : "请粘贴或导入文字稿。");
+});
+elements.sampleButton.addEventListener("click", loadSample);
+elements.importButton.addEventListener("click", () => elements.fileInput.click());
+elements.fileInput.addEventListener("change", async () => {
+  const file = elements.fileInput.files[0];
+  elements.fileInput.value = "";
+  if (!file) return;
+  const inputId = ++state.inputId;
+  try {
+    const text = await file.text();
+    if (inputId !== state.inputId) return;
+    if (text.includes("\u0000") || text.includes("\ufffd")) {
+      render("请使用 UTF-8 编码的文字稿。");
+      return;
+    }
+    invalidateRun();
+    elements.transcript.value = text;
+    state.origin = "已导入 · " + file.name;
+    render(text.trim() ? "文字稿已就绪。" : "导入的文字稿为空。");
+  } catch {
+    if (inputId === state.inputId) render("读取文字稿失败，请重试。");
+  }
+});
+elements.runButton.addEventListener("click", run);
+loadSample();
+</script>
+</body>
+</html>
