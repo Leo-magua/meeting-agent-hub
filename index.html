@@ -114,7 +114,8 @@
   #demo { padding-block: 44px 54px; scroll-margin-top: 12px; }
   .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
   .section-head p { color: var(--muted); margin-top: 6px; }
-  .mode { padding: 4px 10px; border-radius: 7px; color: #3949a6; background: #e8ecff; font-size: .82rem; }
+  .engine { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
+  .engine select { min-height: 36px; padding-inline: 8px; background: #fff; color: var(--ink); border: 1px solid #a7b6d0; border-radius: 8px; }
   .workspace { display: grid; grid-template-columns: minmax(0,.86fr) minmax(0,1.42fr); gap: 16px; align-items: start; }
   .panel { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 17px; }
   .panel-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -145,6 +146,7 @@
   .tag.delta { color: #8b470c; background: #fff0d6; }
   .tag.pending { color: #93421f; background: #ffe9dd; }
   .tag.verified { color: #3348a5; background: #e8eeff; }
+  .tag.unknown { color: #435370; background: #edf0f7; }
   .claims { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .claim { min-width: 0; background: #eef2fc; padding: 7px 9px; border-radius: 7px; overflow-wrap: anywhere; }
   .claim.personal-claim { background: #eaf6f2; }
@@ -161,6 +163,13 @@
   .reply select { max-width: 100%; min-height: 38px; border: 1px solid #a7b6d0; border-radius: 7px; background: #fff; color: var(--ink); padding-inline: 8px; }
   .changes { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 7px; }
   .changes ul { margin: 5px 0 0; padding-left: 19px; }
+  .handoff { margin-top: 5px; font-size: .86rem; color: var(--muted); }
+  .receipts { margin-top: 13px; padding: 8px 10px; border-radius: 8px; background: #eff2fb; }
+  .receipts ul { list-style: none; margin: 5px 0 0; padding: 0; }
+  .receipts li { overflow-wrap: anywhere; padding-block: 4px; }
+  .receipts li + li { border-top: 1px solid var(--line); }
+  .receipts code { color: #374880; }
+  .owner-question { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #fff0e4; color: #773a1b; font-size: .86rem; }
   @media (max-width: 1000px) {
     .wrap { width: min(100% - 40px, 1192px); }
     .board { padding-inline: 21px; }
@@ -276,7 +285,12 @@
   <section id="demo" aria-labelledby="demoTitle">
     <div class="section-head">
       <div><h2 id="demoTitle">链路演示</h2><p>用一段发布会转写，试跑从识别相关方到汇总答复的全过程。</p></div>
-      <span class="mode">本地模拟</span>
+      <label class="engine" for="engine">运行方式
+        <select id="engine">
+          <option value="mock">本地模拟</option>
+          <option value="hermes" disabled>本机 Hermes</option>
+        </select>
+      </label>
     </div>
     <div class="workspace">
       <div class="panel">
@@ -290,17 +304,22 @@
         </div>
         <textarea id="transcript" rows="7" spellcheck="false" placeholder="粘贴会议转写"></textarea>
         <p class="input-meta" id="inputMeta" aria-live="polite"></p>
-        <p class="input-hint">识别和答复范围为示例中的测试、研发和发布事项。认知对照使用模拟资料。</p>
-        <div class="run-row"><button id="runButton" class="button primary" type="button">运行会议 Agent</button></div>
+        <p class="input-hint" id="engineHint">识别和答复范围为示例中的测试、研发和发布事项。认知对照使用模拟资料。</p>
+        <div class="run-row">
+          <button id="runButton" class="button primary" type="button">运行会议 Agent</button>
+          <button id="stopButton" class="button" type="button" hidden>停止</button>
+        </div>
       </div>
       <div class="panel" aria-label="会议 Agent 返回结果">
         <ol class="steps" aria-label="处理进度">
           <li>读取转写</li><li>识别相关方</li><li>分发与对照</li><li>回传会议</li>
         </ol>
         <p class="status-line" id="status" role="status"></p>
+        <p class="handoff" id="handoff" hidden></p>
         <div class="summary" id="summary" hidden><strong>回传给会议方</strong><p id="summaryText"></p></div>
         <p class="empty" id="empty">运行后查看找到了谁、两边怎么理解，以及哪些问题要本人确认。</p>
         <div id="reports" class="reports"></div>
+        <details id="receipts" class="receipts" open hidden><summary>Hermes 调用回执</summary><ul id="receiptList"></ul></details>
         <details id="changes" class="changes" hidden><summary>本次对齐记录</summary><ul id="changeList"></ul></details>
       </div>
     </div>
@@ -322,6 +341,7 @@ const roles = [
     id: "test",
     name: "林晓",
     role: "测试负责人",
+    responsibility: "移动端测试、回归验证和测试报告",
     question: "登录、支付两条关键回归是否通过？",
     matches: /林晓|测试|回归/,
     team: {
@@ -341,6 +361,7 @@ const roles = [
     id: "engineering",
     name: "周航",
     role: "研发负责人",
+    responsibility: "移动端修复、代码合入、构建与候选包",
     question: "闪退修复已经进入 RC2 吗？",
     matches: /周航|闪退|修复|合入|候选包|\bRC\d+\b/i,
     team: {
@@ -361,6 +382,7 @@ const roles = [
     id: "release",
     name: "陈雨",
     role: "发布负责人",
+    responsibility: "发布排期、灰度口径和发布窗口",
     question: "今晚 22:00 能按 10% 灰度发布吗？",
     matches: /陈雨|灰度|发布窗口|发版窗口|值班|22[：:]00/,
     team: {
@@ -385,7 +407,8 @@ const roles = [
 const lookForRequest = /确认|核对|找.{0,7}(?:问|看)|看一下|看下|是否|能不能|能否|可不可以|检查|验证|帮.{0,4}看|问一下|请[林周陈]|[？?]/;
 const elements = Object.fromEntries(
   ["transcript", "inputMeta", "sampleButton", "importButton", "fileInput", "runButton",
-   "status", "summary", "summaryText", "empty", "reports", "changes", "changeList"]
+   "status", "summary", "summaryText", "empty", "reports", "changes", "changeList",
+   "engine", "engineHint", "stopButton", "handoff", "receipts", "receiptList"]
     .map(id => [id, document.getElementById(id)])
 );
 const steps = [...document.querySelectorAll(".steps li")];
@@ -394,7 +417,11 @@ const state = {
   phase: -1,
   runId: 0,
   inputId: 0,
+  controller: null,
   routes: [],
+  unassigned: [],
+  hermesSummary: "",
+  receipts: [],
   team: new Map(),
   personal: new Map(),
   changes: []
@@ -416,6 +443,15 @@ function routeTranscript(text) {
 
 function reportFor(route) {
   const { role } = route;
+  if (route.live && (!route.withExample ||
+    (state.team.get(role.id) === route.originalTeam && state.personal.get(role.id) === route.originalPersonal))) {
+    return {
+      ...route,
+      ...route.live,
+      team: route.live.team ?? { text: "当前议题暂无团队资料。", source: "待接入" },
+      personal: route.live.personal ?? { text: "当前议题暂无个人资料。", source: "待接入" }
+    };
+  }
   const team = state.team.get(role.id);
   const personal = state.personal.get(role.id);
   let status;
@@ -455,7 +491,7 @@ function claim(label, knowledge, extraClass = "") {
 }
 
 function addOwnerReply(article, { role }) {
-  const ask = button("请陈雨本人确认", "primary");
+  const ask = button(elements.engine.value === "hermes" ? "模拟陈雨回复" : "请陈雨本人确认", "primary");
   const controls = node("div", "controls");
   const reply = node("div", "reply");
   const label = node("label", "", "陈雨的模拟回复");
@@ -482,7 +518,8 @@ function addOwnerReply(article, { role }) {
   ask.setAttribute("aria-expanded", "false");
   send.addEventListener("click", () => {
     const option = role.options.find(choice => choice.key === select.value);
-    state.personal.set(role.id, { ...option, source: "陈雨本人答复 · 本次演示" });
+    state.personal.set(role.id, { ...option, ownerConfirmed: true, source: "陈雨本人答复 · 本次演示" });
+    state.hermesSummary = "";
     state.changes.push("陈雨回复「" + option.text + "」并与个人 Agent 对齐。");
     render("已回传本人答复。会议方可以更新团队共识。", role.id);
   });
@@ -495,6 +532,7 @@ function addTeamUpdate(article, { role, personal }) {
   article.append(controls);
   adopt.addEventListener("click", () => {
     state.team.set(role.id, { ...personal, source: "会议方本次采纳 · 依据 " + personal.source });
+    state.hermesSummary = "";
     state.changes.push("会议方更新「" + role.question + "」的团队口径。");
     render("已更新团队共识。", role.id);
   });
@@ -507,15 +545,17 @@ function renderReport(report) {
   article.tabIndex = -1;
   const header = node("header");
   const heading = node("div");
+  const question = report.question ?? role.question;
   heading.append(
     node("h3", "", role.name + " · " + role.role),
-    node("p", "question", role.question)
+    node("p", "question", question)
   );
   header.append(heading, node("span", "tag " + (status === "confirmed" ? "verified" : status), {
     aligned: "认知一致",
     pending: "需本人确认",
     delta: "认知差异",
-    confirmed: "本人已回复"
+    confirmed: "本人已回复",
+    unknown: "待核实"
   }[status]));
   const claims = node("div", "claims");
   claims.append(claim("团队共识 · 会议 Agent", team), claim("个人认知 · 个人 Agent", personal, "personal-claim"));
@@ -526,18 +566,27 @@ function renderReport(report) {
     node("p", "", "团队依据 · " + team.source),
     node("p", "", "个人依据 · " + personal.source)
   );
+  if (report.deadline) details.append(node("p", "", "回复时限 · " + report.deadline));
   article.append(header, claims, node("p", "finding", report.finding), details);
-  if (status === "pending") addOwnerReply(article, report);
-  if (status === "delta" || status === "confirmed") addTeamUpdate(article, report);
+  if (report.ownerQuestion && status === "pending") {
+    article.append(node("p", "owner-question", "需要本人回答 · " + report.ownerQuestion));
+  }
+  if (status === "pending" && role.options && (!report.live || report.withExample)) addOwnerReply(article, report);
+  if ((status === "delta" || status === "confirmed") && (!report.live || report.withExample)) addTeamUpdate(article, report);
   return article;
 }
 
 function render(message, focusRole) {
   const reportList = state.phase === steps.length ? state.routes.map(reportFor) : [];
   const running = state.phase >= 0 && state.phase < steps.length;
+  const live = elements.engine.value === "hermes";
   elements.status.textContent = message;
   elements.runButton.disabled = running || !elements.transcript.value.trim();
   elements.runButton.textContent = running ? "会议 Agent 正在处理…" : "运行会议 Agent";
+  elements.stopButton.hidden = !running || !live;
+  elements.engineHint.textContent = live
+    ? "转写由本机 Hermes 交给当前配置的模型服务处理。样例使用模拟的团队共识和个人资料。"
+    : "识别和答复范围为示例中的测试、研发和发布事项。认知对照使用模拟资料。";
   elements.inputMeta.textContent = state.origin;
   steps.forEach((step, index) => {
     step.className = index < state.phase ? "done" : index === state.phase ? "running" : "";
@@ -545,15 +594,32 @@ function render(message, focusRole) {
     else step.removeAttribute("aria-current");
   });
 
-  elements.summary.hidden = reportList.length === 0;
-  elements.summaryText.textContent = reportList.map(report => {
-    if (report.status === "pending") return "发布窗口待陈雨确认";
+  const parts = reportList.map(report => {
+    if (report.status === "pending") return report.live ? report.brief : "发布窗口待陈雨确认";
     if (report.status === "delta") return report.brief + "，与团队记录有差异";
     if (report.status === "confirmed") return report.brief + "，待同步至团队";
     return report.brief;
-  }).join("。") + (reportList.length > 0 ? "。" : "");
-
-  elements.empty.hidden = running || reportList.length > 0;
+  });
+  if (!running && state.unassigned.length) {
+    parts.push("待指派 · " + state.unassigned.map(item => item.question).join("、"));
+  }
+  elements.summary.hidden = !state.hermesSummary && parts.length === 0;
+  elements.summaryText.textContent = state.hermesSummary
+    ? state.hermesSummary
+    : parts.map(part => part.replace(/[。！？]+$/u, "") + "。").join("");
+  elements.handoff.hidden = !live || !running || !state.routes.length;
+  elements.handoff.textContent = "已分发给 " + state.routes.map(route => route.role.name).join("、") + " 的个人 Agent";
+  elements.receipts.hidden = state.receipts.length === 0;
+  elements.receiptList.replaceChildren(...state.receipts.map(receipt => {
+    const item = node("li", "", receipt.label + " · ");
+    if (receipt.error) item.append(receipt.error);
+    else {
+      item.append((receipt.elapsedMs / 1000).toFixed(1) + " 秒");
+      if (receipt.sessionId) item.append(" · 会话 ", node("code", "", receipt.sessionId));
+    }
+    return item;
+  }));
+  elements.empty.hidden = running || !elements.summary.hidden;
   elements.empty.textContent = state.phase === steps.length
     ? "当前演示可以识别测试回归、修复合入和发布窗口问题。可载入示例重试。"
     : "运行后查看找到了谁、两边怎么理解，以及哪些问题要本人确认。";
@@ -564,9 +630,14 @@ function render(message, focusRole) {
 }
 
 function invalidateRun() {
+  state.controller?.abort();
+  state.controller = null;
   state.runId += 1;
   state.phase = -1;
   state.routes = [];
+  state.unassigned = [];
+  state.hermesSummary = "";
+  state.receipts = [];
 }
 
 function loadSample() {
@@ -578,10 +649,7 @@ function loadSample() {
   render("示例转写已就绪。");
 }
 
-async function run() {
-  const text = elements.transcript.value.trim();
-  if (!text) return;
-  const runId = ++state.runId;
+async function runMock(text, runId) {
   const messages = ["正在读取转写。", "正在识别会上需要确认的事项和相关方。",
     "正在把问题和团队口径分发给个人 Agent。", "正在汇总对照结果和依据。"];
   for (const [phase, message] of messages.entries()) {
@@ -595,6 +663,108 @@ async function run() {
   render(state.routes.length
     ? "已联系 " + state.routes.length + " 位相关方的个人 Agent 并收齐答复。"
     : "这段文字里没有识别到预设的确认事项。");
+}
+
+function receiveHermesEvent(update, withExample) {
+  if (update.event === "stage") {
+    state.phase = update.phase;
+    render(update.message);
+  } else if (update.event === "routes") {
+    state.routes = update.requests.map(request => ({
+      ...request, role: roles.find(role => role.id === request.personId)
+    }));
+    render(elements.status.textContent);
+  } else if (update.event === "receipt") {
+    state.receipts.push(update);
+    render(elements.status.textContent);
+  } else if (update.event === "result") {
+    state.routes = update.reports.map(report => ({
+      role: roles.find(role => role.id === report.personId),
+      question: report.question,
+      excerpt: report.excerpt,
+      deadline: report.deadline,
+      live: report,
+      withExample,
+      originalTeam: state.team.get(report.personId),
+      originalPersonal: state.personal.get(report.personId)
+    }));
+    state.unassigned = update.unassigned;
+    state.hermesSummary = update.summary;
+    state.phase = steps.length;
+    const anyErrors = state.receipts.some(receipt => receipt.error);
+    render(anyErrors ? "有 Hermes 调用失败，已保留其余答复与回执。"
+      : state.routes.length ? "本机 Hermes 已完成 " + state.routes.length + " 位相关方的答复与汇总。"
+      : state.unassigned.length ? "会议 Agent 提出了待指派的问题。" : "会议 Agent 未识别到待确认事项。");
+  } else if (update.event === "error") {
+    throw new Error(update.message);
+  }
+}
+
+async function runLive(text, runId) {
+  const controller = new AbortController();
+  state.controller = controller;
+  const withExample = text === sample;
+  const people = roles.map(role => ({
+    id: role.id,
+    name: role.name,
+    role: role.role,
+    responsibility: role.responsibility,
+    team: withExample ? state.team.get(role.id) : null,
+    personal: withExample ? state.personal.get(role.id) : null
+  }));
+  state.phase = 0;
+  render("正在把转写交给本机 Hermes。");
+  try {
+    const response = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript: text, people }),
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error((await response.json()).error ?? "无法启动 Hermes 演示。");
+    const decoder = new TextDecoder();
+    let pending = "";
+    for await (const bytes of response.body) {
+      if (runId !== state.runId) return;
+      pending += decoder.decode(bytes, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        if (line) receiveHermesEvent(JSON.parse(line), withExample);
+      }
+    }
+    if (state.phase !== steps.length) throw new Error("Hermes 连接结束，未收到本次运行结果。");
+  } catch (error) {
+    if (runId !== state.runId) return;
+    state.phase = -1;
+    render(error.message === "Failed to fetch" ? "本地服务已断开，请重新启动后再试。" : error.message);
+  } finally {
+    if (state.controller === controller) state.controller = null;
+  }
+}
+
+function run() {
+  const text = elements.transcript.value.trim();
+  if (!text) return;
+  invalidateRun();
+  const runId = state.runId;
+  return elements.engine.value === "hermes" ? runLive(text, runId) : runMock(text, runId);
+}
+
+async function loadHermesStatus() {
+  if (location.protocol === "file:") return;
+  const runId = state.runId;
+  try {
+    const response = await fetch("/api/status", { cache: "no-store" });
+    if (!response.ok || !(await response.json()).available) return;
+    elements.engine.options[1].disabled = false;
+    if (state.runId === runId) {
+      elements.engine.value = "hermes";
+      render("本机 Hermes CLI 已就绪。");
+    }
+  } catch {
+    // Static hosting preserves the mock demo.
+  }
 }
 
 elements.transcript.addEventListener("input", () => {
@@ -626,7 +796,16 @@ elements.fileInput.addEventListener("change", async () => {
   }
 });
 elements.runButton.addEventListener("click", run);
+elements.stopButton.addEventListener("click", () => {
+  invalidateRun();
+  render("演示已停止。");
+});
+elements.engine.addEventListener("change", () => {
+  invalidateRun();
+  render(elements.engine.value === "hermes" ? "已切换到本机 Hermes。" : "已切换到本地模拟。");
+});
 loadSample();
+loadHermesStatus();
 </script>
 </body>
 </html>
