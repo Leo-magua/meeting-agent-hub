@@ -8,6 +8,7 @@ const host = "127.0.0.1";
 const port = Number(process.env.MEETING_DEMO_PORT || 8770);
 const hermes = process.env.MEETING_HERMES_BIN || "hermes";
 const page = readFileSync(new URL("./index.html", import.meta.url));
+const meetingDemo = readFileSync(new URL("./meeting-demo.js", import.meta.url));
 const cwd = fileURLToPath(new URL(".", import.meta.url));
 const maxRequestBytes = 100_000;
 const maxTranscriptChars = 16_000;
@@ -291,6 +292,10 @@ async function handle(req, res) {
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(page);
+  }
+  if (req.method === "GET" && req.url === "/meeting-demo.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(meetingDemo);
   }
   if (req.method === "GET" && req.url === "/api/status") {
     return json(res, 200, { available: hermesAvailable() });

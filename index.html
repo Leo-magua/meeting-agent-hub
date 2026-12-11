@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>会议协作中枢 · 交互演示</title>
-<meta name="description" content="查看会议 Agent、个人 Agent 和两层认知的关系，并用一份模拟会议转写跑通信息确认流程。">
+<meta name="description" content="从会议组织者和未参会者两个视角，体验会议 Agent 对照知识库、提出询问和接收答复。">
 <style>
   :root {
     color-scheme: light;
@@ -111,7 +111,9 @@
   .knowledge small { display: block; color: var(--board-text); font-size: .81rem; line-height: 1.4; }
   .source-note { margin-top: 12px; font-size: .82rem; color: var(--board-text); }
   .source-note strong { color: #c6cfff; margin-right: 8px; }
-  #demo { padding-block: 44px 54px; scroll-margin-top: 12px; }
+  #demo, #transcript-demo { scroll-margin-top: 12px; }
+  #demo { padding-bottom: 34px; }
+  #transcript-demo { padding-block: 44px 54px; }
   .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
   .section-head p { color: var(--muted); margin-top: 6px; }
   .engine { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
@@ -170,6 +172,51 @@
   .receipts li + li { border-top: 1px solid var(--line); }
   .receipts code { color: #374880; }
   .owner-question { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #fff0e4; color: #773a1b; font-size: .86rem; }
+  .live-heading p { font-size: .9rem; }
+  .live-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 9px; background: #e9edf7; border: 1px solid var(--line); border-radius: 12px;
+  }
+  .live-views, .live-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+  .live-views .button { border-color: transparent; background: transparent; }
+  .live-views .button:hover { background: #e1e8f7; }
+  .live-views .button[aria-pressed="true"] {
+    color: var(--blue-deep); background: #fff; border-color: #c6d1e7; box-shadow: 0 2px 4px #1f326712;
+  }
+  .live-status { padding: 8px 2px; }
+  .live-workspace { grid-template-columns: minmax(0,1.23fr) minmax(0,1fr); }
+  .live-log {
+    min-height: 270px; max-height: 495px; overflow: auto; overscroll-behavior: contain;
+    scrollbar-gutter: stable; margin: 10px -4px 0 0; padding-right: 7px;
+  }
+  .live-log:focus-visible { outline: 3px solid #5368ed; outline-offset: 3px; }
+  .live-log ol { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .live-log .empty { padding: 75px 8px; }
+  .live-event {
+    display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 8px; padding: 7px 9px;
+    border-left: 3px solid transparent; border-radius: 7px;
+  }
+  .live-event .event-time { color: var(--muted); font-size: .77rem; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .live-event strong { display: block; font-size: .82rem; }
+  .live-event p { font-size: .875rem; overflow-wrap: anywhere; }
+  .live-event.agent { background: #eef2ff; border-left-color: #7382e4; }
+  .live-event.conflict { background: #fff4e4; border-left-color: #bd792e; }
+  .live-event.answer { background: #edf7f3; border-left-color: #529887; }
+  .live-facts { display: grid; gap: 8px; margin-top: 10px; }
+  .live-fact, .live-note { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; }
+  .live-fact .panel-head { gap: 4px 8px; align-items: start; }
+  .live-fact h4, .live-note h4 { font-size: .87rem; margin: 0; }
+  .live-fact p, .live-note p { margin-top: 3px; font-size: .87rem; overflow-wrap: anywhere; }
+  .live-source { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; overflow-wrap: anywhere; }
+  .live-fact .claim { margin-top: 7px; }
+  .live-fact .claim.conflict { background: #fff4e4; }
+  .live-fact .claim p { margin-top: 0; }
+  .live-personal .engine { flex-wrap: wrap; }
+  .live-personal .workspace { margin-top: 11px; }
+  .live-inbox { min-height: 182px; }
+  .live-inbox .live-note + .live-note { margin-top: 7px; }
+  .live-presence { color: var(--muted); font-size: .83rem; }
+  #liveLibraryTitle { margin: 0 0 5px; }
   @media (max-width: 1000px) {
     .wrap { width: min(100% - 40px, 1192px); }
     .board { padding-inline: 21px; }
@@ -179,6 +226,8 @@
   }
   @media (max-width: 730px) {
     .workspace { grid-template-columns: 1fr; }
+    .live-log { min-height: 175px; max-height: 340px; }
+    .live-log .empty { padding-block: 45px; }
     .hero { align-items: start; padding-block: 28px 20px; }
     .hero p { margin-top: 8px; }
     .hero .button { white-space: nowrap; margin-top: 3px; }
@@ -221,7 +270,9 @@
     .knowledge > div { padding: 7px 6px; }
     .knowledge strong { font-size: .81rem; }
     .knowledge small { font-size: .75rem; }
-    #demo { padding-block: 31px 36px; }
+    #demo { padding-bottom: 25px; }
+    #transcript-demo { padding-block: 31px 36px; }
+    .live-toolbar .button { padding-inline: 10px; min-height: 42px; }
     .panel { padding: 12px; }
     .steps li { font-size: .75rem; }
   }
@@ -232,17 +283,60 @@
 <header class="topbar">
   <div class="wrap">
     <a class="brand" href="#"><span class="brand-mark" aria-hidden="true"></span>会议协作中枢</a>
-    <nav aria-label="页面导航"><a href="#architecture">框架图</a><a href="#demo">链路演示</a></nav>
+    <nav aria-label="页面导航"><a href="#demo">场景演示</a><a href="#architecture">框架图</a></nav>
   </div>
 </header>
 <main class="wrap">
   <div class="hero">
     <div>
       <h1>会议协作中枢</h1>
-      <p>会议 Agent 先向个人 Agent 查证，只在需要本人时打扰。</p>
+      <p>会议 Agent 跟进讨论、核对知识库，必要时向会外的个人 Agent 查证。</p>
     </div>
-    <a href="#demo" class="button primary">打开链路演示</a>
   </div>
+  <section id="demo" aria-labelledby="liveTitle">
+    <div class="section-head live-heading">
+      <div><h2 id="liveTitle">移动端 2.8 发版会</h2><p>播放模拟会议发言，随时切换组织者和未参会者视角。</p></div>
+      <a href="#transcript-demo" class="button">导入整段转写</a>
+    </div>
+    <div class="live-toolbar">
+      <div class="live-views" role="group" aria-label="演示视角">
+        <button type="button" class="button" id="liveHostView" aria-pressed="true" aria-controls="liveHost">会议组织者</button>
+        <button type="button" class="button" id="livePersonalView" aria-pressed="false" aria-controls="livePersonal">未参会者</button>
+      </div>
+      <div class="live-actions">
+        <button type="button" class="button primary" id="livePlay">播放会议</button>
+        <button type="button" class="button" id="liveNext">下一句</button>
+        <button type="button" class="button" id="liveReset">重置</button>
+      </div>
+    </div>
+    <p class="status-line live-status" id="liveStatus" role="status"></p>
+    <div class="workspace live-workspace" id="liveHost">
+      <section class="panel" aria-labelledby="liveLogTitle">
+        <h3 id="liveLogTitle">现场发言与 Agent 动态</h3>
+        <div class="live-log" id="liveLog" role="log" aria-labelledby="liveLogTitle" tabindex="0">
+          <p class="empty" id="liveEmpty">播放或逐句推进，等第一条发言进入会议。</p>
+          <ol id="liveFeed"></ol>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="liveFactsTitle">
+        <h3 id="liveFactsTitle">团队知识库</h3>
+        <div class="live-facts" id="liveFacts"></div>
+      </section>
+    </div>
+    <section class="panel live-personal" id="livePersonal" aria-labelledby="livePersonalTitle" hidden>
+      <div class="panel-head">
+        <div><h3 id="livePersonalTitle">个人 Agent 收件箱</h3><p class="live-presence">本人未加入发版会</p></div>
+        <label class="engine" for="livePerson">当前查看 <select id="livePerson"></select></label>
+      </div>
+      <div class="workspace live-workspace">
+        <div class="live-inbox" id="liveInbox" aria-live="polite"></div>
+        <section aria-labelledby="liveLibraryTitle">
+          <h4 id="liveLibraryTitle" class="live-presence">我的项目资料</h4>
+          <div id="liveLibrary"></div>
+        </section>
+      </div>
+    </section>
+  </section>
   <section class="board" id="architecture" aria-labelledby="architectureTitle">
     <div class="board-head">
       <h2 id="architectureTitle">角色与认知框架</h2>
@@ -256,9 +350,9 @@
       <div class="column-label" aria-hidden="true">持续跟会</div>
       <div class="column-label" aria-hidden="true">相关方的个人 Agent</div>
       <div class="column-label" aria-hidden="true">对应本人</div>
-      <div class="node meeting"><div class="node-icon" aria-hidden="true">会</div><div><strong>会议方</strong><small>提出要核对的事项</small></div></div>
+      <div class="node meeting"><div class="node-icon" aria-hidden="true">会</div><div><strong>会议方</strong><small>发言、提案与决定</small></div></div>
       <div class="wire inlet" aria-hidden="true"></div>
-      <div class="node center"><div class="node-icon" aria-hidden="true">AI</div><div><strong>会议专属 Agent</strong><small>识别相关方 · 统一分发</small></div></div>
+      <div class="node center"><div class="node-icon" aria-hidden="true">AI</div><div><strong>会议专属 Agent</strong><small>对照知识库 · 主动查证</small></div></div>
       <div class="trunk" aria-hidden="true"></div>
       <div class="wire branch first" aria-hidden="true"></div>
       <div class="wire branch second" aria-hidden="true"></div>
@@ -282,9 +376,9 @@
     <p class="source-note"><strong>CircleNote</strong>Agent 可按权限调用的知识来源，也供人查看事情的现状与依据。</p>
   </section>
 
-  <section id="demo" aria-labelledby="demoTitle">
+  <section id="transcript-demo" aria-labelledby="demoTitle">
     <div class="section-head">
-      <div><h2 id="demoTitle">链路演示</h2><p>用一段发布会转写，试跑从识别相关方到汇总答复的全过程。</p></div>
+      <div><h2 id="demoTitle">整段转写</h2><p>导入或粘贴完整转写，一次运行从识别相关方到汇总答复的流程。</p></div>
       <label class="engine" for="engine">运行方式
         <select id="engine">
           <option value="mock">本地模拟</option>
@@ -807,5 +901,6 @@ elements.engine.addEventListener("change", () => {
 loadSample();
 loadHermesStatus();
 </script>
+<script src="meeting-demo.js"></script>
 </body>
 </html>
