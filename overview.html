@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议协作中枢 · 并行会议</title>
+<meta name="description" content="你正在产品周会。看看其他会议的问题怎样由 Agent 查证、合并，再交给你确认。">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f4f9;
+    --paper: #fff;
+    --ink: #252239;
+    --muted: #605b72;
+    --line: #e7e2ee;
+    --accent: #563dba;
+    --accent-deep: #452aa6;
+    --lavender: #eee9ff;
+    --green: #28614a;
+    --green-bg: #e8f5ed;
+    --amber: #805017;
+    --amber-bg: #fff2d9;
+    font: 16px/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #7357db; outline-offset: 3px; }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  h1 { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.06em; line-height: 1.12; }
+  h2 { font-size: 1.12rem; line-height: 1.3; }
+  h3 { font-size: 1rem; line-height: 1.4; }
+  .wrap { width: min(100% - 64px, 1180px); margin-inline: auto; }
+  .top { border-bottom: 1px solid var(--line); background: var(--paper); }
+  .top .wrap, .page-head, .module-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .top .wrap { min-height: 60px; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; text-decoration: none; }
+  .brand-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: #fff; font-size: .875rem; }
+  nav { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: .85rem; }
+  nav a { text-decoration: none; }
+  nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  main { padding-bottom: 32px; }
+  .page-head { padding-block: 29px 19px; align-items: end; }
+  .page-head p { margin-top: 7px; color: var(--muted); }
+  .replay { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 750; color: var(--muted); }
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 13px; min-height: 40px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-weight: 650; font-size: .88rem; cursor: pointer;
+  }
+  .button:hover { background: #f6f2ff; border-color: #d8cbed; }
+  .button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .button.primary:hover { background: var(--accent-deep); }
+  .button:disabled { color: var(--muted); cursor: default; }
+  .current {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+    padding: 13px 16px; border-radius: 12px; margin-bottom: 14px;
+    color: #f9f6ff; background: linear-gradient(110deg, #312351, #49386a);
+  }
+  .current strong { margin-left: 8px; font-size: 1.08rem; }
+  .current-sub { color: #e1d8f5; font-size: .9rem; }
+  .layout { display: grid; grid-template-columns: minmax(235px, .92fr) minmax(0, 2.18fr); gap: 14px; align-items: start; }
+  .panel, .action {
+    min-width: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--paper);
+  }
+  .inbox { padding: 14px; }
+  .inbox .module-head { margin-bottom: 12px; min-height: 24px; }
+  .count { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  .meet-list { padding: 0; list-style: none; display: grid; gap: 7px; }
+  .meet-button {
+    display: grid; width: 100%; gap: 4px; text-align: start; cursor: pointer;
+    background: #faf9fc; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+  }
+  .meet-button:hover { background: #f6f1ff; }
+  .meet-button[aria-pressed="true"] { background: #f5f0ff; border-color: #cabcfa; }
+  .meet-button strong { font-size: .94rem; }
+  .meet-button small { font-size: .82rem; color: var(--muted); }
+  .meet-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .tag { justify-self: start; font-size: .76rem; font-weight: 650; border-radius: 5px; padding: 3px 6px; background: #f0edf5; color: var(--muted); }
+  .tag.wait { background: var(--amber-bg); color: var(--amber); }
+  .tag.done { background: var(--green-bg); color: var(--green); }
+  .tag.merge { background: var(--lavender); color: var(--accent-deep); }
+  .selected-meeting { margin-top: 12px; border-top: 1px solid var(--line); padding: 11px 3px 0; }
+  .selected-meeting h3 { font-size: .93rem; }
+  .selected-meeting p { color: var(--muted); margin-top: 4px; font-size: .85rem; }
+  .primary-column { display: grid; gap: 14px; min-width: 0; }
+  .action { padding: 18px 19px; border-color: #d9cdf9; background: linear-gradient(147deg, #fff 70%, #f4efff); }
+  .action-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { background: var(--lavender); color: var(--accent-deep); font-size: .8rem; border-radius: 6px; padding: 3px 7px; font-weight: 700; }
+  .badge.resolved { background: var(--green-bg); color: var(--green); }
+  .deadline { font-size: .85rem; color: var(--muted); }
+  .action h2 { font-size: clamp(1.35rem, 3.4vw, 2.18rem); letter-spacing: -.035em; }
+  .action h2 + p { color: var(--muted); margin-top: 7px; }
+  .decision-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+  #decisionResult { background: var(--green-bg); color: var(--green); padding: 8px 10px; border-radius: 8px; margin-top: 13px; }
+  .evidence { margin-top: 13px; border-top: 1px solid #e8dff8; padding-top: 10px; }
+  .evidence > summary { width: fit-content; cursor: pointer; font-size: .9rem; color: var(--accent-deep); }
+  .knowledge, .quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+  .knowledge article, .quotes article { min-width: 0; border-radius: 8px; padding: 8px 9px; background: #f5f2fa; }
+  .knowledge article + article { background: #eef5f4; }
+  .knowledge h3, .quotes h3 { font-size: .88rem; }
+  .knowledge p, .quotes p { margin-top: 3px; color: var(--muted); font-size: .85rem; }
+  .knowledge small { display: block; margin-top: 4px; color: var(--muted); font-size: .78rem; }
+  .waiting { min-height: 172px; display: grid; align-content: center; gap: 5px; }
+  .timeline { padding: 14px 16px; }
+  .timeline ol { list-style: none; padding: 7px 0 0; }
+  .timeline li {
+    display: grid; grid-template-columns: 47px 1fr; column-gap: 8px;
+    padding: 6px 0; border-top: 1px solid var(--line); font-size: .88rem;
+  }
+  .timeline li:first-child { border-top: 0; }
+  .timeline time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .timeline strong { margin-right: 4px; }
+  .timeline p { color: var(--muted); display: inline; }
+  .timeline .placeholder { display: block; margin-top: 8px; }
+  @media (max-width: 760px) {
+    .wrap { width: calc(100% - 28px); }
+    .layout { grid-template-columns: 1fr; }
+    .primary-column { grid-row: 1; }
+    .replay { gap: 6px; }
+    .action { padding: 15px; }
+    .current strong { margin-left: 2px; }
+  }
+  @media (max-width: 460px) {
+    nav { gap: 4px 8px; flex-wrap: wrap; justify-content: flex-end; }
+    nav a { font-size: .8rem; }
+    .top .wrap { gap: 6px; }
+    .brand { font-size: .85rem; gap: 5px; }
+    .brand-icon { width: 24px; height: 24px; }
+    .page-head { align-items: start; flex-wrap: wrap; padding-top: 18px; }
+    .current { padding: 10px; }
+    .knowledge, .quotes { grid-template-columns: 1fr; }
+    .timeline { padding-inline: 11px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="overview.html"><span class="brand-icon" aria-hidden="true">会</span>会议协作中枢</a>
+    <nav aria-label="页面导航"><a href="index.html#demo">单场会议</a><a href="index.html#architecture">工作原理</a><a href="index.html#transcript-demo">Hermes 联调</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div><h1>并行会议</h1><p>模拟上午场景 · 其他会议的问题由你的 Agent 先接住。</p></div>
+    <div class="replay"><time id="clock" class="clock">09:43</time><button class="button" id="replay" type="button">从 09:30 回放</button></div>
+  </div>
+  <section class="current" aria-label="你正在参加的会议">
+    <div>你在会中 <strong>产品周会</strong></div>
+    <span class="current-sub">09:30–10:00 · 其他 3 场会议同时进行</span>
+  </section>
+
+  <div class="layout">
+    <section class="panel inbox" aria-labelledby="parallelTitle">
+      <div class="module-head"><h2 id="parallelTitle">其他会议</h2><span class="count" id="meetingCount"></span></div>
+      <ul class="meet-list" id="meetings">
+        <li><button class="meet-button" type="button" data-meeting="release" aria-pressed="true">
+          <span class="meet-name"><strong>移动端发版会</strong><span class="tag" id="releaseStatus"></span></span>
+          <small>今晚的发布窗口是否预留</small></button></li>
+        <li><button class="meet-button" type="button" data-meeting="shift" aria-pressed="false">
+          <span class="meet-name"><strong>值班交接会</strong><span class="tag" id="shiftStatus"></span></span>
+          <small>22:00 是否还要留值班人手</small></button></li>
+        <li><button class="meet-button" type="button" data-meeting="quality" aria-pressed="false">
+          <span class="meet-name"><strong>质量例会</strong><span class="tag" id="qualityStatus"></span></span>
+          <small>核实登录、支付回归结果</small></button></li>
+      </ul>
+      <div class="selected-meeting">
+        <h3 id="meetingName"></h3>
+        <p id="meetingDetail"></p>
+      </div>
+    </section>
+
+    <div class="primary-column">
+      <section class="action" aria-labelledby="decisionHeading">
+        <div class="waiting" id="waiting" hidden>
+          <h2>你先继续开会</h2>
+          <p>个人 Agent 正在核对其他会议的问题。</p>
+        </div>
+        <div id="decision">
+          <div class="action-top"><span class="badge" id="decisionBadge">需要你确认</span><span class="deadline">值班排班 09:55 截止</span></div>
+          <h2 id="decisionHeading">今晚 22:00 的灰度窗口还要预留吗？</h2>
+          <p>发版会和交接会都在等这一条答复。RC2 仍在复验，实际灰度要等复验结果。</p>
+          <div class="decision-actions" id="decisionActions">
+            <button class="button primary" id="reserve" type="button">预留窗口</button>
+            <button class="button" id="release" type="button">释放窗口</button>
+          </div>
+          <p id="decisionResult" role="status" tabindex="-1" hidden></p>
+          <details class="evidence" id="evidence">
+            <summary>查看两个会议的原话与已有依据</summary>
+            <div class="quotes">
+              <article><h3>09:38 · 移动端发版会</h3><p>「闪退修复还在复验，今晚 22 点的灰度窗口先留着吗？」</p></article>
+              <article><h3>09:41 · 值班交接会</h3><p>「22 点需要留人吗？我们 09:55 要定今晚的值班表。」</p></article>
+            </div>
+            <div class="knowledge">
+              <article><h3>团队共识</h3><p>RC2 闪退修复复验通过后才能灰度。预留窗口只涉及排班。</p><small>CircleNote · 发版共识（演示资料）</small></article>
+              <article><h3>个人认知</h3><p>你昨晚拟过 22:00 的排期。是否继续预留由你确认。</p><small>个人 Agent · 昨晚排期草稿（演示资料）</small></article>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel timeline" aria-labelledby="historyTitle">
+        <div class="module-head"><h2 id="historyTitle">Agent 处理记录</h2><span class="count" id="historyCount"></span></div>
+        <p class="placeholder" id="historyEmpty" hidden>正在跟进这几场会议。</p>
+        <ol id="history"></ol>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+if (["#demo", "#architecture", "#transcript-demo"].includes(location.hash)) {
+  location.replace("index.html" + location.hash);
+}
+
+const steps = [
+  { time: "09:34", title: "自动答复质量例会", detail: "质量会的 Agent 来核对回归结果。个人 Agent 查到测试记录 T-214，回传登录与支付均通过。" },
+  { time: "09:38", title: "先核对发版会的问题", detail: "发版会的 Agent 问要不要预留窗口。个人 Agent 对照了团队发版共识和你昨晚的排期草稿。" },
+  { time: "09:41", title: "合并值班交接会的问题", detail: "交接会的 Agent 问要不要留人。个人 Agent 发现两边都在等同一个排班决定。" },
+  { time: "09:43", title: "请你答复一次", detail: "把两个会议的原话、依据和排班截止时间放在同一条消息里。" }
+];
+
+const meetingInfo = {
+  release: { name: "移动端发版会", idle: "会议 Agent 正在跟进发版议题。", pending: "09:38 发来窗口问题。已和交接会的问题合并。" },
+  shift: { name: "值班交接会", idle: "会议 Agent 正在跟进今晚的排班。", pending: "09:41 发来留人问题。与发版会一起等你的答复。" },
+  quality: { name: "质量例会", idle: "会议 Agent 正在跟进回归结论。", pending: "09:34 已收到个人 Agent 的答复。登录和支付回归已通过，依据是测试记录 T-214。" }
+};
+
+const choices = {
+  reserve: {
+    result: "已回传两个会议。22:00 窗口继续预留，交接会保留值班人手。实际灰度仍等 RC2 复验。",
+    release: "已收到你的答复。继续预留 22:00 窗口，实际灰度仍等 RC2 复验。",
+    shift: "已收到你的答复。为 22:00 窗口保留值班人手。"
+  },
+  release: {
+    result: "已回传两个会议。释放 22:00 窗口，交接会可以调整排班。发版会另行排期。",
+    release: "已收到你的答复。释放 22:00 窗口，发版会另行排期。",
+    shift: "已收到你的答复。可以释放为 22:00 预留的值班人手。"
+  }
+};
+
+const byId = id => document.getElementById(id);
+const state = { step: steps.length, selected: "release", choice: "", timer: null };
+
+function setStatus(id, text, style = "") {
+  const element = byId(id + "Status");
+  element.textContent = text;
+  element.className = ("tag " + style).trim();
+}
+
+function renderMeeting() {
+  for (const button of document.querySelectorAll("[data-meeting]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.meeting === state.selected));
+  }
+  const item = meetingInfo[state.selected];
+  byId("meetingName").textContent = item.name;
+  const appearedAt = { release: 2, shift: 3, quality: 1 }[state.selected];
+  const resolved = choices[state.choice]?.[state.selected];
+  const message = state.selected === "release" && state.step === 2
+    ? "09:38 发来窗口问题。个人 Agent 正在核对团队共识和你的排期草稿。"
+    : item.pending;
+  byId("meetingDetail").textContent = resolved || (state.step >= appearedAt ? message : item.idle);
+}
+
+function renderHistory() {
+  const visible = steps.slice(0, state.step);
+  if (state.choice) visible.push({
+    time: "09:44",
+    title: "把同一条决定回传给两个会议",
+    detail: state.choice === "reserve" ? "发版会已保留窗口，交接会已收到留人答复。" : "发版会收到改期答复，交接会收到释放人手答复。"
+  });
+  byId("history").replaceChildren(...visible.map(event => {
+    const entry = document.createElement("li");
+    const time = document.createElement("time");
+    time.dateTime = event.time;
+    time.textContent = event.time;
+    const content = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = event.title;
+    const detail = document.createElement("p");
+    detail.textContent = event.detail;
+    content.append(title, detail);
+    entry.append(time, content);
+    return entry;
+  }));
+  byId("historyEmpty").hidden = visible.length > 0;
+  byId("historyCount").textContent = visible.length ? visible.length + " 条记录" : "";
+}
+
+function render() {
+  const decisionReady = state.step === steps.length;
+  const resolved = Boolean(state.choice);
+  const now = resolved ? "09:44" : steps[state.step - 1]?.time ?? "09:30";
+  byId("clock").dateTime = now;
+  byId("clock").textContent = now;
+  byId("waiting").hidden = decisionReady;
+  byId("decision").hidden = !decisionReady;
+  byId("decisionActions").hidden = resolved;
+  byId("decisionResult").hidden = !resolved;
+  byId("decisionResult").textContent = choices[state.choice]?.result ?? "";
+  byId("decisionBadge").textContent = resolved ? "已答复两个会议" : "需要你确认";
+  byId("decisionBadge").classList.toggle("resolved", resolved);
+  byId("meetingCount").textContent = !decisionReady ? "跟进中" : resolved ? "3 场已答复" : "1 条待你答复";
+
+  if (resolved) {
+    setStatus("release", "已回传", "done");
+    setStatus("shift", "已回传", "done");
+  } else {
+    setStatus("release", decisionReady ? "待你确认" : state.step >= 2 ? "查证中" : "跟会中", decisionReady ? "wait" : "");
+    setStatus("shift", state.step >= 3 ? "已合并" : "跟会中", state.step >= 3 ? "merge" : "");
+  }
+  setStatus("quality", state.step >= 1 ? "已答复" : "跟会中", state.step >= 1 ? "done" : "");
+  renderMeeting();
+  renderHistory();
+}
+
+function choose(choice) {
+  if (state.step < steps.length || state.choice) return;
+  state.choice = choice;
+  render();
+  byId("decisionResult").focus({ preventScroll: true });
+}
+
+function replay() {
+  if (state.timer !== null) return;
+  state.step = 0;
+  state.choice = "";
+  state.selected = "release";
+  byId("evidence").open = false;
+  byId("replay").disabled = true;
+  byId("replay").textContent = "回放中…";
+  render();
+  state.timer = setInterval(() => {
+    state.step += 1;
+    if (state.step === steps.length) {
+      clearInterval(state.timer);
+      state.timer = null;
+      byId("replay").disabled = false;
+      byId("replay").textContent = "从 09:30 回放";
+    }
+    render();
+  }, 750);
+}
+
+byId("meetings").addEventListener("click", event => {
+  const button = event.target.closest("[data-meeting]");
+  if (!button) return;
+  state.selected = button.dataset.meeting;
+  renderMeeting();
+});
+byId("replay").addEventListener("click", replay);
+byId("reserve").addEventListener("click", () => choose("reserve"));
+byId("release").addEventListener("click", () => choose("release"));
+render();
+</script>
+</body>
+</html>
