@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 const host = "127.0.0.1";
 const port = Number(process.env.MEETING_DEMO_PORT || 8770);
 const hermes = process.env.MEETING_HERMES_BIN || "hermes";
+const review = readFileSync(new URL("./review.html", import.meta.url));
 const overview = readFileSync(new URL("./overview.html", import.meta.url));
 const singleMeeting = readFileSync(new URL("./index.html", import.meta.url));
+const pages = new Map([["/", review], ["/review.html", review], ["/overview.html", overview], ["/index.html", singleMeeting]]);
 const meetingDemo = readFileSync(new URL("./meeting-demo.js", import.meta.url));
 const cwd = fileURLToPath(new URL(".", import.meta.url));
 const maxRequestBytes = 100_000;
@@ -290,9 +292,10 @@ async function handle(req, res) {
   if (requestHost !== host + ":" + port && requestHost !== "localhost:" + port) {
     return json(res, 403, { error: "请从本机地址访问演示。" });
   }
-  if (req.method === "GET" && (req.url === "/" || req.url === "/overview.html" || req.url === "/index.html")) {
+  const page = pages.get(req.url);
+  if (req.method === "GET" && page) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-    return res.end(req.url === "/index.html" ? singleMeeting : overview);
+    return res.end(page);
   }
   if (req.method === "GET" && req.url === "/meeting-demo.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });

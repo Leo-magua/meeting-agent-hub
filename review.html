@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会议助手首版评审 · 角色样例与会议回放</title>
+<meta name="description" content="查看各角色的会前共识、独有想法和已有依据，再逐句回放一场产品与研发的范围评审。">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f5f5f8;
+    --white: #fff;
+    --ink: #212338;
+    --muted: #565a71;
+    --line: #e2e2eb;
+    --violet: #5041b2;
+    --violet-soft: #f0ecff;
+    --deep: #2b274a;
+    font: 16px/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); }
+  h1, h2, h3, h4, p, dl, dd, ol, ul, pre { margin: 0; }
+  a { color: inherit; }
+  button { font: inherit; }
+  :is(button,a,summary):focus-visible { outline: 3px solid #6354c9; outline-offset: 3px; }
+  .wrap { width: min(100% - 64px, 1180px); margin: 0 auto; }
+  .top { background: var(--white); border-bottom: 1px solid var(--line); }
+  .top .wrap, .hero, .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; }
+  .top .wrap { min-height: 58px; }
+  .brand { font-weight: 750; text-decoration: none; white-space: nowrap; }
+  nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 17px; color: var(--muted); font-size: .85rem; }
+  nav a { text-decoration: none; }
+  nav a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 4px; }
+  main { padding-bottom: 40px; }
+  .hero { align-items: end; padding: 29px 0 17px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -.055em; }
+  h2 { font-size: 1.18rem; line-height: 1.35; }
+  h3 { font-size: 1rem; line-height: 1.4; }
+  .hero p, .section-head p { color: var(--muted); margin-top: 6px; }
+  .hero a { text-decoration: none; white-space: nowrap; }
+  .button {
+    display: inline-flex; justify-content: center; align-items: center; color: var(--ink); background: var(--white);
+    border: 1px solid var(--line); border-radius: 9px; min-height: 40px; padding: 6px 12px; font-size: .88rem; font-weight: 650; cursor: pointer;
+  }
+  .button:hover { background: #f5f2ff; border-color: #d8cef1; }
+  .button.primary { background: var(--violet); color: var(--white); border-color: var(--violet); }
+  .button.primary:hover { background: #42329b; }
+  .button:disabled { opacity: .55; cursor: default; }
+  .shared { padding: 15px 17px; background: var(--deep); color: white; border-radius: 14px; }
+  .shared .section-head p { color: #e0d9f3; margin-top: 0; font-size: .82rem; }
+  .shared-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; padding: 0; list-style: none; margin-top: 10px; }
+  .shared-list li { padding: 8px 10px; background: #ffffff13; border-radius: 8px; }
+  .shared-list strong { display: block; font-size: .9rem; }
+  .shared-list p { font-size: .86rem; color: #ece6fa; margin-top: 2px; }
+  .roles { margin-top: 18px; }
+  .roles > .section-head { margin-bottom: 8px; }
+  .roles > .section-head p { font-size: .86rem; }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .agent-profile { grid-column: 1 / -1; }
+  .card, .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; }
+  .role-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .badge { display: inline-flex; border-radius: 6px; padding: 2px 7px; align-items: center; font-size: .78rem; font-weight: 700; }
+  .product { background: #eee8ff; color: #573eaa; }
+  .dev { background: #e7efff; color: #315396; }
+  .test { background: #e5f4ec; color: #246048; }
+  .user { background: #fff0e1; color: #855018; }
+  .agent { background: #efeaf8; color: #5a467e; }
+  .role-records { display: grid; grid-template-columns: 102px minmax(0,1fr); gap: 4px 8px; font-size: .86rem; }
+  .role-records dt { font-weight: 700; color: var(--muted); }
+  .role-records dd { overflow-wrap: anywhere; }
+  details summary { cursor: pointer; width: fit-content; color: var(--violet); }
+  .raw { margin-top: 8px; font-size: .82rem; }
+  .raw pre {
+    max-height: 320px; overflow: auto; margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+    background: var(--white); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .replay { margin-top: 26px; scroll-margin-top: 12px; }
+  .replay > .section-head { flex-wrap: wrap; margin-bottom: 9px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage { margin-bottom: 9px; color: var(--muted); font-size: .86rem; }
+  .replay-grid { display: grid; grid-template-columns: minmax(0,1.06fr) minmax(0,.94fr); gap: 10px; align-items: start; }
+  .turns { list-style: none; padding: 3px 0 0; }
+  .turns > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .turns > li:last-child { border-bottom: 0; }
+  .turn-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .turn-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .81rem; margin-left: auto; }
+  .turns p { font-size: .9rem; }
+  .turns p + p { margin-top: 3px; }
+  .link-note { color: var(--muted); font-size: .81rem; }
+  .placeholder { color: var(--muted); margin-top: 8px; font-size: .86rem; }
+  .issues { display: grid; gap: 7px; margin-top: 8px; }
+  .issue { padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; }
+  .issue h4 { font-size: .91rem; }
+  .issue p { font-size: .84rem; color: var(--muted); margin-top: 3px; }
+  .issue .badge { margin-top: 4px; }
+  .later { background: #fff0e1; color: #805017; }
+  .active { background: #e8f5ee; color: #246048; }
+  .neutral { background: #f0eef5; color: var(--muted); }
+  .agreement { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .agreement ul { margin-top: 5px; padding-left: 21px; }
+  .agreement li { margin-block: 3px; font-size: .89rem; }
+  @media (max-width: 735px) {
+    .wrap { width: calc(100% - 26px); }
+    .hero { padding-top: 20px; align-items: start; }
+    .shared .section-head { flex-wrap: wrap; }
+    .role-records { grid-template-columns: 1fr; gap: 2px; }
+    .role-records dd + dt { margin-top: 4px; }
+    .replay-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 510px) {
+    .top .wrap { gap: 5px; }
+    .brand { font-size: .85rem; }
+    nav { gap: 4px 8px; font-size: .76rem; }
+    .hero { flex-wrap: wrap; }
+    .shared-list, .role-grid { grid-template-columns: 1fr; }
+    .role-records { grid-template-columns: 92px minmax(0,1fr); gap: 4px 6px; }
+    .role-records dd + dt { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="review.html">会议协作中枢</a>
+    <nav aria-label="页面导航"><a href="overview.html">并行会议</a><a href="index.html#demo">单场会议</a><a href="index.html#transcript-demo">Hermes 联调</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div><h1>会议助手首版评审</h1><p>会前各方手里的样例资料，以及会议如何形成新的共识。</p></div>
+    <a class="button primary" href="#replay">下滑看会议回放</a>
+  </div>
+  <section class="shared" aria-labelledby="sharedTitle">
+    <div class="section-head"><h2 id="sharedTitle">会前共识</h2><p>CircleNote · 评审说明样例</p></div>
+    <ul class="shared-list" id="sharedList"></ul>
+  </section>
+
+  <section class="roles" aria-labelledby="rolesTitle">
+    <div class="section-head"><h2 id="rolesTitle">各角色带进会议的数据</h2></div>
+    <div class="role-grid" id="roleGrid"></div>
+    <details class="raw"><summary>查看原始样例数据</summary><pre id="raw"></pre></details>
+  </section>
+
+  <section class="replay" id="replay" aria-labelledby="replayTitle">
+    <div class="section-head">
+      <div><h2 id="replayTitle">会议回放</h2><p>看产品提议怎样经过研发核对、补充约束，再形成决议。</p></div>
+      <div class="controls"><button class="button primary" type="button" id="play">开始回放</button><button class="button" type="button" id="next">下一句</button><button class="button" type="button" id="reset">重置</button></div>
+    </div>
+    <p class="stage" id="stage" role="status"></p>
+    <div class="replay-grid">
+      <section class="panel" aria-labelledby="turnsTitle">
+        <h3 id="turnsTitle">发言记录</h3>
+        <p class="placeholder" id="empty">开始回放，或用「下一句」逐条查看。</p>
+        <ol class="turns" id="turns"></ol>
+      </section>
+      <section class="panel" aria-labelledby="issuesTitle">
+        <h3 id="issuesTitle">会议 Agent 的议题记录</h3>
+        <div class="issues" id="issues"></div>
+        <div class="agreement">
+          <h3>会后共识</h3>
+          <p class="placeholder" id="agreementEmpty">等待会议方明确确认。</p>
+          <ul id="agreement" hidden></ul>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+
+if (["#demo", "#architecture", "#transcript-demo"].includes(location.hash)) {
+  location.replace("index.html" + location.hash);
+}
+
+const fixture = {
+  shared: [
+    { title: "减少重复打扰", text: "同时有几场会找同一个人时，让 Agent 先找资料、查明真正要确认的问题。" },
+    { title: "答复能追到依据", text: "回到会议的结论要带原话或资料来源，区分已知事实和待确认事项。" },
+    { title: "本人负责拍板", text: "已有决定可查证，新决定需要本人明确答复后才能回传为已确认。" }
+  ],
+  roles: {
+    product: {
+      name: "许宁", role: "产品",
+      understanding: "先让能查证的问题在 Agent 之间解决，只留一道真正需要本人回答的问题。",
+      idea: "首版希望同一件事合成一张卡；会上临近截止时能够直接叫到本人。",
+      evidence: "场景访谈记录 · 同一时段三场会重复询问同一位负责人"
+    },
+    dev: {
+      name: "周航", role: "研发",
+      understanding: "先跑通从转写、资料到答复的链路，交付范围看现有接口。",
+      idea: "用事项 ID、版本和负责人约束跨会合并。实时会议流和电话呼叫需要额外平台接口。",
+      evidence: "技术清单 · 整份转写→Hermes 分发与汇总已跑通，通用对话模块已有卡片；会议流和呼叫接口尚未接入"
+    },
+    test: {
+      name: "林晓", role: "测试",
+      understanding: "每条结论都要能追到当时用的是哪份资料，以及谁确认的。",
+      idea: "同标题不同版本不能合并；一个人答复一次后，两场会应各有自己的回传记录。",
+      evidence: "验收用例 · 同一发布窗口的重复请求、不同版本的同名请求、Agent 收到与本人已答的区分"
+    },
+    user: {
+      name: "陈雨", role: "试用方",
+      understanding: "我正在别的会上时，只想知道谁在等我、等我定什么、最晚什么时候。",
+      idea: "先递一张短卡，给原话链接。到了真的卡住又有明确时限的时候，再考虑打断。",
+      evidence: "个人排期习惯 · 先回关键信息；只有本人点了确认，才算我的答复"
+    },
+    agent: {
+      name: "会议 Agent", role: "记录",
+      understanding: "从会前共识出发，跟踪发言里的提议、依据与明确决定。",
+      idea: "把已实现、可接入和当前受限分别记入议题；等待会议方确认后写出会后共识。",
+      evidence: "可见输入 · 评审说明及回放中已说出的发言"
+    }
+  },
+  topics: {
+    dedupe: "合并多个会议的询问",
+    card: "带出处与截止时间的确认卡",
+    call: "会中实时识别并叫到本人"
+  },
+  turns: [
+    {
+      actor: "product", time: "09:30",
+      lines: ["我们首版想做三件事。同一个事项被两个会问时合成一张卡，卡上放原话和截止时间。快到期限时，我还想让系统在会上直接叫到本人。"],
+      basedOn: "许宁的场景访谈与首版提议",
+      updates: [
+        ["dedupe", "产品提议", "同一事项合成一张卡。", "neutral"],
+        ["card", "产品提议", "卡上要有来源、问题和截止时间。", "neutral"],
+        ["call", "产品提议", "临近截止时在会上直接叫到本人。", "neutral"]
+      ]
+    },
+    {
+      actor: "dev", time: "09:32",
+      lines: ["整份转写进入 Hermes 后，识别问题、分发给个人 Agent 和汇总已经跑通。跨会自动判同一件事还缺一层，可以先按事项 ID、版本和负责人合并。", "卡片有现成的对话组件，接上来源和截止时间就能复用。"],
+      basedOn: "周航的技术清单与现有 Demo",
+      updates: [
+        ["dedupe", "已有分发 · 合并待做", "单份文字稿已能分发。跨会合并需要新增事项匹配规则。", "active"],
+        ["card", "组件可复用", "补上原文、发起会议和截止时间。", "active"]
+      ]
+    },
+    {
+      actor: "product", time: "09:33",
+      lines: ["那「会上直接叫到本人」可以一起上吗？比如产品周会开着，发版会卡住的时候。"],
+      basedOn: "许宁希望在会议还继续时就拿到答复"
+    },
+    {
+      actor: "dev", time: "09:34",
+      lines: ["当前接入条件下做不了。现在只有整份转写输入，没有会议平台的实时发言事件，也没有呼叫通道。首版可以先做转写进来后出确认卡，在样例里用逐段回放验证行为。"],
+      basedOn: "周航手里的接口接入清单",
+      updates: [["call", "当前条件不支持", "待接实时发言事件和呼叫通道。首版可验证文字确认卡。", "later"]]
+    },
+    {
+      actor: "test", time: "09:36",
+      lines: ["合并条件要写清楚。同标题不同版本不能混在一起。我会测两个会收到同一次答复时，各自能打开自己的原话。另外，Agent 收到请求和本人已确认要能一眼分开。"],
+      basedOn: "林晓的重复请求与来源验收用例",
+      updates: [["dedupe", "补充验收条件", "同事项、同版本、同负责人。合并后保留各会各自的原文和回传记录。", "active"]]
+    },
+    {
+      actor: "user", time: "09:37",
+      lines: ["对我来说，卡上先写谁在等和最晚什么时候。能一句话答复就够了。我点确认之后才能说我同意，超时也先记待确认。"],
+      basedOn: "陈雨在其他会议中的答复习惯",
+      updates: [["card", "补充使用约束", "显示谁在等、原话、截止时间和本人确认入口，超时保持待确认。", "active"]]
+    },
+    {
+      actor: "product", time: "09:39",
+      lines: ["那首版先这样定。基于转写做同事项合并和确认卡，原文和回传按会议保留。实时叫人放到平台接口接好之后再评。"],
+      basedOn: "会上逐项讨论后的范围提议"
+    },
+    {
+      actor: "dev", time: "09:40",
+      lines: ["可以。首版按这条范围做。我先补事项匹配和回传状态，卡片沿用对话模块。"],
+      basedOn: "周航接受调整后的交付范围",
+      updates: [
+        ["dedupe", "纳入首版", "转写进来后按事项 ID、版本、负责人合并。一次答复，各会分别回传。", "active"],
+        ["card", "纳入首版", "卡片展示谁在等、原文和截止时间，仅本人确认后更新结论。", "active"],
+        ["call", "后续再评", "实时发言与呼叫通道接入后再评估。", "later"]
+      ]
+    },
+    {
+      actor: "agent", time: "09:41",
+      lines: ["我记录了双方确认的范围：首版验证转写分发、同事项合并和文字确认卡。实时识别与呼叫留待平台接口具备后再评。"],
+      basedOn: "09:39 产品定范围 · 09:40 研发确认",
+      agreement: [
+        "复用 Hermes 的文字稿分发和汇总，先补按事项 ID、版本和负责人合并的问题。",
+        "复用对话卡片，保留每场会的原话和截止时间。本人答复一次，各会各自收到。",
+        "实时会中识别与呼叫等平台接口接入后再评估。"
+      ]
+    }
+  ]
+};
+
+const byId = id => document.getElementById(id);
+const roles = fixture.roles;
+let position = 0;
+let timer = null;
+let notes = new Map();
+
+function element(tag, value, className) {
+  const item = document.createElement(tag);
+  if (value !== undefined) item.textContent = value;
+  if (className) item.className = className;
+  return item;
+}
+
+function roleBadge(id) {
+  return element("span", roles[id].role, "badge " + id);
+}
+
+function showPreparation() {
+  byId("sharedList").append(...fixture.shared.map(({ title, text }) => {
+    const row = element("li");
+    row.append(element("strong", title), element("p", text));
+    return row;
+  }));
+  byId("roleGrid").append(...Object.entries(roles).map(([id, role]) => {
+    const card = element("article", undefined, id === "agent" ? "card agent-profile" : "card");
+    const title = element("div", undefined, "role-heading");
+    title.append(roleBadge(id), element("h3", role.name));
+    const data = element("dl", undefined, "role-records");
+    data.append(
+      element("dt", "对共识的理解"), element("dd", role.understanding),
+      element("dt", id === "agent" ? "记录规则" : "独有想法"), element("dd", role.idea),
+      element("dt", "已有依据"), element("dd", role.evidence)
+    );
+    card.append(title, data);
+    return card;
+  }));
+  byId("raw").textContent = JSON.stringify({ 会前共识: fixture.shared, 角色: fixture.roles }, null, 2);
+}
+
+function showTurn(turn) {
+  const item = element("li");
+  const heading = element("div", undefined, "turn-head");
+  const time = element("time", turn.time, "turn-time");
+  time.dateTime = turn.time;
+  heading.append(roleBadge(turn.actor), element("strong", roles[turn.actor].name), time);
+  item.append(heading, ...turn.lines.map(line => element("p", line)), element("p", "依据 · " + turn.basedOn, "link-note"));
+  byId("turns").append(item);
+}
+
+function showState() {
+  const finished = position === fixture.turns.length;
+  const count = position + " / " + fixture.turns.length + " 条发言";
+  byId("stage").textContent = (finished ? "评审完成" : timer !== null ? "播放中" : position ? "已暂停" : "待开始") + " · " + count;
+  byId("play").textContent = timer !== null ? "暂停" : position && !finished ? "继续回放" : "开始回放";
+  byId("play").disabled = finished;
+  byId("next").disabled = finished || timer !== null;
+  byId("reset").disabled = position === 0;
+  byId("empty").hidden = position > 0;
+  byId("issues").replaceChildren(...Object.entries(fixture.topics).map(([id, title]) => {
+    const [state, description, tone] = notes.get(id) ?? ["待讨论", "", "neutral"];
+    const issue = element("article", undefined, "issue");
+    issue.append(element("h4", title), element("span", state, "badge " + tone));
+    if (description) issue.append(element("p", description));
+    return issue;
+  }));
+}
+
+function pause() {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}
+
+function next() {
+  const turn = fixture.turns[position];
+  if (!turn) return;
+  position += 1;
+  showTurn(turn);
+  for (const [id, ...note] of turn.updates ?? []) notes.set(id, note);
+  if (turn.agreement) {
+    byId("agreementEmpty").hidden = true;
+    byId("agreement").hidden = false;
+    byId("agreement").replaceChildren(...turn.agreement.map(text => element("li", text)));
+  }
+  if (position === fixture.turns.length) pause();
+  showState();
+}
+
+byId("play").addEventListener("click", () => {
+  if (timer !== null) {
+    pause();
+    showState();
+    return;
+  }
+  timer = setInterval(next, 2200);
+  next();
+});
+byId("next").addEventListener("click", next);
+byId("reset").addEventListener("click", () => {
+  pause();
+  position = 0;
+  notes = new Map();
+  byId("turns").replaceChildren();
+  byId("agreement").replaceChildren();
+  byId("agreement").hidden = true;
+  byId("agreementEmpty").hidden = false;
+  showState();
+});
+showPreparation();
+showState();
+</script>
+</body>
+</html>
