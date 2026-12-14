@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>替我开会 · Agent 找 Agent 演示</title>
+<style>
+:root{
+  --bg:#f4f5f8;--card:#fff;--ink:#1f2233;--muted:#6a6f85;--line:#e3e5ee;
+  --violet:#5b4bd6;--violet-soft:#efecff;
+  --red:#d04a3a;--red-soft:#fdecea;--green:#1f8a5b;--green-soft:#e6f5ee;
+  --amber:#b7791f;--amber-soft:#fff4e0;--blue:#2f6fd0;--blue-soft:#e8f0fd;
+  font:15px/1.6 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+h1,h2,h3,p{margin:0}
+button{font:inherit;cursor:pointer}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:20px;letter-spacing:-.01em}
+h1 small{font-size:13px;color:var(--muted);font-weight:400;margin-left:10px}
+.ctrl{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font-weight:600}
+.btn:hover{background:#f6f5ff}
+.btn.primary{background:var(--violet);color:#fff;border-color:var(--violet)}
+.btn:disabled{opacity:.4;cursor:default}
+.count{font-size:13px;color:var(--muted);min-width:56px;text-align:center}
+.stages{display:flex;gap:0;margin-top:12px;overflow-x:auto}
+.stage{flex:1;min-width:120px;padding:8px 6px 10px;font-size:13px;color:#9aa0b5;border-bottom:3px solid transparent;text-align:center;white-space:nowrap}
+.stage b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e9eaf1;color:#8a8fa6;font-size:12px;margin-right:6px}
+.stage.done{color:var(--muted)} .stage.done b{background:#d9d5fb;color:var(--violet)}
+.stage.on{color:var(--violet);font-weight:700;border-color:var(--violet)} .stage.on b{background:var(--violet);color:#fff}
+.narr{background:#1f1d3a;color:#fff;padding:14px 24px;font-size:16px;display:flex;gap:14px;align-items:flex-start;min-height:74px}
+.narr .tag{flex:none;background:#ffffff1f;border-radius:6px;padding:2px 8px;font-size:12px;margin-top:3px;color:#d9d4ff}
+.narr p{max-width:1100px}
+.narr em{font-style:normal;color:#ffd38a}
+main{display:grid;grid-template-columns:330px minmax(0,1fr) 400px;gap:14px;padding:14px 24px 30px;align-items:start}
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.colhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.colhead h2{font-size:15px}
+.colhead span{font-size:12px;color:var(--muted)}
+.colbody{padding:12px 14px;max-height:calc(100vh - 250px);overflow:auto}
+/* PRD */
+.prd-title{font-weight:700;font-size:15px}
+.prd-meta{font-size:12px;color:var(--muted);margin:2px 0 10px}
+.sec{border:1px solid transparent;border-radius:9px;padding:7px 9px;margin:0 -4px 4px;transition:.25s}
+.sec h3{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.sec p,.sec li{font-size:13.5px}
+.sec ul{margin:0;padding-left:18px}
+.sec.focus{background:var(--blue-soft);border-color:#bcd2f6}
+.sec.issue{background:var(--red-soft);border-color:#f3b9b1}
+.sec.changed{background:var(--green-soft);border-color:#a9dcc3}
+del{color:var(--red);text-decoration:line-through}
+ins{color:var(--green);text-decoration:none;font-weight:700;background:#c9ecd9;border-radius:3px;padding:0 3px}
+.flag{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.flag.r{background:var(--red);color:#fff}.flag.g{background:var(--green);color:#fff}
+.legend{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}
+/* meeting */
+.room-people{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fafbfd}
+.pp{display:flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:2px 10px 2px 3px}
+.pp.proxy{border-style:dashed;color:var(--muted)}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.av.bot{border-radius:7px}
+.msg{display:flex;gap:10px;margin:0 0 12px}
+.fresh{animation:in .4s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.msg .who{font-size:12px;color:var(--muted);margin-bottom:2px}
+.bubble{background:#f2f3f7;border-radius:4px 12px 12px 12px;padding:8px 12px;font-size:14.5px}
+.msg.agent .bubble{background:var(--violet-soft);border:1px solid #d9d3ff}
+.msg.agent.decision .bubble{background:#f4f5f8;border:1px dashed #c9ccd8;color:var(--muted);font-size:13.5px}
+.msg.agent.answer .bubble{background:var(--green-soft);border:1px solid #a9dcc3}
+.msg.agent.flagq .bubble{background:var(--red-soft);border:1px solid #f3b9b1}
+.bubble .lab{display:inline-block;font-size:11.5px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:6px;background:#fff;vertical-align:1px}
+.bubble .src{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.empty{color:#a2a6b8;font-size:13px;text-align:center;padding:40px 10px}
+/* right */
+.person{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden;transition:.25s}
+.person.active{border-color:var(--violet);box-shadow:0 0 0 3px #5b4bd622}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fafbfd;border-bottom:1px solid var(--line)}
+.ph .nm{font-weight:700;font-size:14px}
+.ph .st{font-size:12px;color:var(--muted)}
+.youtag{font-size:11px;background:var(--amber);color:#fff;border-radius:5px;padding:0 6px;margin-left:4px;font-weight:700}
+.kb{padding:8px 12px;border-bottom:1px solid var(--line)}
+.kb h4{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:700}
+.kb h4 i{font-style:normal;font-weight:400}
+.kbi{font-size:12.5px;padding:4px 8px;border-radius:6px;margin-bottom:3px;background:#f6f7fa;border:1px solid transparent;transition:.25s}
+.kbi .d{color:#9aa0b5;margin-right:6px}
+.kbi.hit{background:var(--amber-soft);border-color:#f0cf93}
+.kbi.new{background:var(--green-soft);border-color:#a9dcc3;animation:in .35s}
+.thread{padding:10px 12px}
+.thread .t-empty{font-size:12.5px;color:#a2a6b8}
+.am{margin-bottom:8px}
+.am .from{font-size:11.5px;color:var(--muted);margin-bottom:1px}
+.am .tx{font-size:13.5px;border-radius:9px;padding:7px 10px;background:#f2f3f7}
+.am.out .tx{background:var(--violet-soft)}
+.am.mine .tx{background:#fff;border:1px solid var(--line)}
+.am .tx .lab{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:4px}
+.lab.g{background:var(--green);color:#fff}.lab.a{background:var(--amber);color:#fff}.lab.r{background:var(--red);color:#fff}.lab.v{background:var(--violet);color:#fff}
+.att{display:block;font-size:12px;color:var(--muted);border-left:3px solid #d9d3ff;padding-left:7px;margin-top:4px}
+.phone{margin:10px 12px 0;border-radius:14px;background:#1f1d3a;color:#fff;padding:12px}
+.phone .pt{font-size:11.5px;color:#bdb6f5;margin-bottom:4px}
+.phone p{font-size:13.5px;margin-bottom:8px}
+.phone .opts{display:grid;gap:6px}
+.phone button{background:#ffffff14;border:1px solid #ffffff30;color:#fff;border-radius:8px;padding:6px 10px;text-align:left;font-size:13px}
+.phone button:hover{background:#ffffff2a}
+.phone button.pick{background:#fff;color:#1f1d3a;font-weight:700}
+.phone .hint{font-size:11.5px;color:#ffd38a;margin-top:6px}
+.summary{border:2px solid var(--violet);border-radius:12px;padding:12px 14px;background:#fff;animation:in .35s}
+.summary h3{font-size:15px;margin-bottom:6px}
+.summary ol{margin:0;padding-left:20px;font-size:14px}
+.summary .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.summary .stat div{background:#f6f5ff;border-radius:8px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
+.summary .stat b{display:block;font-size:20px;color:var(--violet)}
+.persp{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+.persp button{border:0;background:#fff;padding:5px 10px;color:var(--muted)}
+.persp button.on{background:var(--amber-soft);color:var(--amber);font-weight:700}
+@media (min-width:1201px){body{height:100vh;display:flex;flex-direction:column}main{flex:1;min-height:0;align-items:stretch}.col{display:flex;flex-direction:column;min-height:0}.colbody{flex:1;min-height:0;max-height:none}}
+@media (max-width:1200px){main{grid-template-columns:1fr}.colbody{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>替我开会：会议 Agent 带着问题去找相关人的 Agent<small>一场需求评审的模拟回放</small></h1>
+    <div class="ctrl">
+      <div class="persp" title="切换“你”是谁，看同一场会的两种视角">
+        <span style="padding:5px 8px;color:var(--muted)">你是</span>
+        <button data-you="liran" class="on">李然（被问到的人）</button>
+        <button data-you="wangmin">王敏（会议组织者）</button>
+      </div>
+      <button class="btn" id="prev">上一步</button>
+      <span class="count" id="count"></span>
+      <button class="btn primary" id="next">下一步</button>
+      <button class="btn" id="auto">自动播放</button>
+      <button class="btn" id="reset">重来</button>
+    </div>
+  </div>
+  <div class="stages" id="stages"></div>
+</header>
+<div class="narr"><span class="tag" id="ntag"></span><p id="narr"></p></div>
+
+<main>
+  <section class="col">
+    <div class="colhead"><h2>📄 共同认识：PRD</h2><span>所有参会方都能看</span></div>
+    <div class="colbody" id="prd"></div>
+  </section>
+
+  <section class="col">
+    <div class="colhead"><h2>🎙️ 会议室 · 续费提醒 v1.2 需求评审</h2><span>周四 14:00–14:30</span></div>
+    <div class="room-people" id="people"></div>
+    <div class="colbody" id="room"></div>
+  </section>
+
+  <section class="col">
+    <div class="colhead"><h2>🔒 会外：不在场的人和他们的 Agent</h2><span>私有知识库只有本人的 Agent 能读</span></div>
+    <div class="colbody" id="out"></div>
+  </section>
+</main>
+
+<script>
+const P = {
+  wangmin:{n:'王敏',role:'产品 · 会议组织者',c:'#7a5cd6'},
+  zhouzhou:{n:'周舟',role:'设计',c:'#d97a3a'},
+  ajie:{n:'阿杰',role:'测试',c:'#2f9a6b'},
+  liran:{n:'李然',role:'后端负责人',c:'#2f6fd0'},
+  chenyu:{n:'陈雨',role:'运营',c:'#c2456b'},
+};
+const STAGES=['会前：共同认识','会上讨论','发现疑点','Agent 找 Agent','拿不准才问本人','结论回写 PRD'];
+
+/* ---------- PRD 初始内容 ---------- */
+const PRD0 = {
+  s1:{h:'1. 背景',b:'会员到期后 30 天内续费率从 52% 跌到 38%。很多用户是“忘了续”，不是不想续。有效会员约 120 万，其中约 30 万人没开 App 推送。'},
+  s2:{h:'2. 目标',b:'到期续费率 38% → 45%（上线后 4 周看数）。'},
+  s3:{h:'3. 提醒规则',b:'<ul><li>到期前 7 天、前 1 天各发一次 App Push</li><li id="sms">没开推送的用户，<span id="smsx">同样两个时间点各发一条短信</span></li></ul>'},
+  s4:{h:'4. 续费优惠',b:'到期前 3 天内续费送 15 元券（券由运营配置）。'},
+  s5:{h:'5. 排期',b:'<span id="sched">12/20 提测，12/27 上线</span>'},
+  s6:{h:'6. 依赖',b:'<ul><li id="dep1">后端：用户到期数据接口 <b>（已有，复用）</b> —— 李然</li><li>短信通道与预算 —— 陈雨</li></ul>'},
+};
+
+/* ---------- 每个人的私有知识库 ---------- */
+const KB0 = {
+  liran:[
+    {id:'l1',d:'11/28',t:'/member/expire 只查年卡表；月卡在 subscription 表，要加查询，估 2 人天'},
+    {id:'l2',d:'12/09',t:'12/16–12/18 排满：支付对账改造，不能挪'},
+    {id:'l3',d:'12/02',t:'原则：小改动可以让 Agent 直接答；涉及我排期的必须问我'},
+  ],
+  chenyu:[
+    {id:'c1',d:'12/01',t:'Q4 短信预算还剩 1.5 万元，单价 0.045 元/条'},
+    {id:'c2',d:'11/30',t:'预算不够时：优先保留“到期前 1 天”那条，前 7 天的砍掉'},
+    {id:'c3',d:'12/05',t:'周四下午在外拜访客户，不看消息'},
+  ],
+  wangmin:[
+    {id:'w1',d:'12/08',t:'12/27 上线是答应老板的，年底活动要用，不能推迟'},
+    {id:'w2',d:'12/10',t:'测试阿杰提醒过：月卡用户数据可能有坑'},
+  ],
+};
+
+/* ---------- 剧本 ---------- */
+// 每一步：stage, narr, 以及对状态的修改
+const S = [
+ {st:0, narr:'开会前，大家已经有一份<em>共同认识</em>：王敏写的 PRD（左边），所有人都看过。此外每个人都有一个<em>私有知识库</em>，平时由本人和自己的 Agent 一起维护（右边）。这场会李然和陈雨来不了：李然同一时间在开「Q1 架构评审」，陈雨在外面见客户。他们的 Agent 代为参会。',
+  prdAll:true},
+ {st:1, narr:'会议开始。开会<em>不是把 PRD 念一遍</em>，而是围绕 PRD 推进具体的事：设计稿、接口、排期、成本。',
+  say:['wangmin','PRD 大家都看过了，不念了。今天就过三件事：设计稿、排期、短信成本。周舟先来？']},
+ {st:1, narr:'设计在讨论 PRD 第 3 节的提醒规则。会议 Agent 在旁边听，同时对照 PRD。',
+  say:['zhouzhou','Push 文案我按 PRD 写的“到期前 7 天、前 1 天”出了两版。想问一下，到期当天要不要再补一条？'], focus:'s3'},
+ {st:1, narr:'王敏当场就定了，而且和 PRD 一致。会议 Agent 只<em>记一笔</em>，不去打扰任何人 —— 大部分讨论都应该是这样。',
+  say:['wangmin','当天先不加，保持 PRD 的两次。'],
+  agent:{k:'decision',t:'<span class="lab">记录</span>决定：到期当天不加推送，和 PRD §3 一致。无需找人。'}, focus:'s3'},
+ {st:2, narr:'测试阿杰对 PRD 第 6 节提出了疑问。PRD 写的是“接口已有”，但他记得不太对。<em>能回答这个问题的是李然，但李然不在会上。</em>',
+  say:['ajie','等下，PRD 里写到期数据接口“已有，复用”。我印象里那个接口只返回年卡用户？月卡用户的到期时间拿得到吗？'], issue:'s6'},
+ {st:2, narr:'会议 Agent（王敏的 Agent）把疑点整理成一个具体问题，并根据 PRD 里写的负责人，判断该找李然。会议继续往下开，不用停下来等。',
+  agent:{k:'flagq',t:'<span class="lab">疑点</span>PRD §6 写“接口已有”，阿杰说可能只覆盖年卡。负责人是<b>李然</b>（不在场）→ 我去问李然的 Agent，会议请继续。'}, issue:'s6'},
+ {st:3, narr:'会议 Agent 带着问题去找<em>李然的 Agent</em>，同时附上 PRD 原文和阿杰的原话，对方不用看整场会也知道在问什么。',
+  thread:['liran',{k:'out',f:'王敏的会议 Agent → 李然的 Agent',t:'用户到期数据接口，能查到月卡用户吗？',att:['PRD §6：“用户到期数据接口（已有，复用）”','阿杰（会上）：“那个接口只返回年卡用户？”']}],
+  active:'liran', issue:'s6'},
+ {st:3, narr:'李然的 Agent 查了李然自己的笔记，找到了答案。这是事实类问题，李然之前也说过“小改动可以直接答”，所以<em>直接答复，没有打扰李然本人</em>。',
+  hit:['liran','l1','l3'],
+  thread:['liran',{k:'mine',f:'李然的 Agent → 会议 Agent',t:'<span class="lab g">直接答复</span>阿杰说得对。现有接口只查年卡；月卡要加一个查询，约 2 人天。',att:['依据：李然 11/28 的笔记']}],
+  active:'liran', issue:'s6'},
+ {st:5, narr:'答复带着依据回到会上，王敏采纳后，<em>PRD 第 6 节被更新</em>。共同认识从“接口已有”变成了“需要补 2 人天”。',
+  agent:{k:'answer',t:'<span class="lab">李然的 Agent 答复</span>现有接口只覆盖年卡，月卡需新增查询，约 2 人天。<span class="src">来源：李然 11/28 笔记 · 李然本人未被打扰</span>'},
+  edit:['dep1','后端：用户到期数据接口 <del>（已有，复用）</del> <ins>需补月卡查询，约 2 人天</ins> —— 李然'], changed:'s6', active:'liran'},
+ {st:1, narr:'新问题来了：多了 2 人天，排期还来得及吗？',
+  say:['wangmin','多 2 人天的话，12/20 还能提测吗？'], focus:'s5'},
+ {st:2, narr:'这次不是事实，而是<em>李然的排期决定</em>。会议 Agent 还用上了王敏自己的私有知识：上线日 12/27 是答应老板的，不能动。所以它带着这个约束去问。',
+  hitW:'w1',
+  agent:{k:'flagq',t:'<span class="lab">需要决定</span>补接口影响排期，要李然拍板。约束（来自王敏的笔记）：12/27 上线不能动。→ 去问李然的 Agent。'}, issue:'s5'},
+ {st:3, narr:'会议 Agent 再次找到李然的 Agent，这次问题更具体：能不能在不动上线日的前提下调整提测？',
+  thread:['liran',{k:'out',f:'王敏的会议 Agent → 李然的 Agent',t:'多出 2 人天，12/20 还能提测吗？上线日 12/27 不能变。',att:['会上：王敏“12/20 还能提测吗？”','约束：12/27 上线（王敏提供）']}],
+  active:'liran', issue:'s5'},
+ {st:4, narr:'李然的 Agent 发现李然 12/16–18 已经排满，而且<em>涉及排期必须问本人</em>。它不会替李然答应，而是给正在开别的会的李然发一条通知，把问题压缩成一道选择题。',
+  hit:['liran','l2','l3'],
+  thread:['liran',{k:'mine',f:'李然的 Agent → 会议 Agent',t:'<span class="lab a">需本人确认</span>李然 12/16–18 已排满支付对账。这涉及他的排期，我去问他本人，稍等。',att:['依据：李然 12/09 笔记；李然的规则“排期必须问我”']}],
+  phone:true, active:'liran', issue:'s5', wait:true},
+ {st:4, narr:'李然在架构评审的间隙瞄了一眼，<em>点了一个选项，大概 10 秒</em>。他的 Agent 同时把这个承诺记进了他的知识库。',
+  hit:['liran','l2'], phonePick:true,
+  kbNew:['liran',{id:'l4',d:'今天',t:'已答应：续费提醒 12/23 提测（12/27 上线不变）'}],
+  thread:['liran',{k:'mine',f:'李然的 Agent → 会议 Agent',t:'<span class="lab v">李然本人确认</span>提测推到 12/23，12/27 上线不变。'}],
+  active:'liran', issue:'s5'},
+ {st:5, narr:'确认回到会上，PRD 第 5 节的排期更新了。',
+  agent:{k:'answer',t:'<span class="lab">李然本人确认</span>提测改为 12/23，上线 12/27 不变。<span class="src">来源：李然 14:12 在手机上确认</span>'},
+  edit:['sched','<del>12/20 提测</del> <ins>12/23 提测</ins>，12/27 上线'], changed:'s5', active:'liran'},
+ {st:1, narr:'最后一件：短信成本。负责的陈雨也不在。',
+  say:['wangmin','最后，短信。陈雨不在，预算够吗？'], focus:'s3'},
+ {st:3, narr:'会议 Agent 先用 PRD 里的数字算了一笔账，再带着这笔账去问<em>陈雨的 Agent</em>。',
+  agent:{k:'flagq',t:'<span class="lab">待核实</span>按 PRD：30 万人 × 2 条 × 0.045 元 ≈ 2.7 万元。预算归陈雨管 → 去问陈雨的 Agent。'},
+  thread:['chenyu',{k:'out',f:'王敏的会议 Agent → 陈雨的 Agent',t:'按 PRD 短信大约要 2.7 万元，Q4 预算够吗？',att:['PRD §1：约 30 万人没开推送','PRD §3：两个时间点各一条短信']}],
+  active:'chenyu', issue:'s3'},
+ {st:3, narr:'陈雨的 Agent 发现预算不够，但陈雨<em>之前已经说过</em>预算不够时怎么办，所以它可以直接给出方案，同样没有打扰陈雨。',
+  hit:['chenyu','c1','c2'],
+  thread:['chenyu',{k:'mine',f:'陈雨的 Agent → 会议 Agent',t:'<span class="lab r">和 PRD 有出入</span>预算只剩 1.5 万，不够。陈雨定过规则：只保留“到期前 1 天”那条短信，约 1.35 万，在预算内。',att:['依据：陈雨 12/01、11/30 笔记']}],
+  active:'chenyu', issue:'s3'},
+ {st:5, narr:'王敏拍板，PRD 第 3 节更新。',
+  agent:{k:'answer',t:'<span class="lab">陈雨的 Agent 答复</span>预算 1.5 万不够发两条。按陈雨的既定规则，只发到期前 1 天的短信（≈1.35 万）。<span class="src">来源：陈雨 11/30、12/01 笔记 · 陈雨本人未被打扰</span>'},
+  say2:['wangmin','行，短信只发到期前 1 天。今天就到这。'],
+  edit:['smsx','<del>同样两个时间点各发一条短信</del> <ins>只在到期前 1 天发一条短信</ins>'], changed:'s3', active:'chenyu'},
+ {st:5, narr:'会开完了。PRD 从 v1.2 变成 v1.3，三处改动都能追到是谁、依据什么。李然和陈雨回来后，会在自己的 Agent 那里看到一份「这场会里和你有关的事」。',
+  summary:true},
+];
+
+/* ---------- 状态构建 ---------- */
+let i=0, you='liran', timer=null, picked=false;
+const $=s=>document.querySelector(s);
+
+function state(n){
+  const st={room:[],threads:{liran:[],chenyu:[]},hits:{},kbNew:{liran:[],chenyu:[]},edits:{},changed:new Set(),phone:false,picked:false,hitW:null,summary:false};
+  for(let k=0;k<=n;k++){
+    const s=S[k];
+    if(s.say) st.room.push({type:'say',who:s.say[0],t:s.say[1],k0:k});
+    if(s.agent) st.room.push({type:'agent',...s.agent,k0:k});
+    if(s.say2) st.room.push({type:'say',who:s.say2[0],t:s.say2[1],k0:k});
+    if(s.thread) st.threads[s.thread[0]].push({...s.thread[1],k0:k});
+    if(s.kbNew) st.kbNew[s.kbNew[0]].push(s.kbNew[1]);
+    if(s.edit) st.edits[s.edit[0]]=s.edit[1];
+    if(s.changed) st.changed.add(s.changed);
+    if(s.phone) st.phone=true;
+    if(s.phonePick) st.picked=true;
+    if(s.summary) st.summary=true;
+  }
+  const cur=S[n];
+  if(cur.hit) st.hits={who:cur.hit[0],ids:cur.hit.slice(1)};
+  if(cur.hitW) st.hitW=cur.hitW;
+  st.focus=cur.focus; st.issue=cur.issue; st.active=cur.active; st.cur=cur;
+  return st;
+}
+
+function av(id,bot){const p=P[id];return `<div class="av${bot?' bot':''}" style="background:${bot?'#5b4bd6':p.c}">${bot?'AI':p.n[0]}</div>`}
+function youTag(id){return id===you?'<span class="youtag">你</span>':''}
+
+function render(){
+  const st=state(i), cur=S[i];
+  // stages
+  $('#stages').innerHTML=STAGES.map((t,k)=>`<div class="stage ${k===cur.st?'on':k<cur.st||maxStage()>k?'done':''}"><b>${k+1}</b>${t}</div>`).join('');
+  $('#ntag').textContent=`第 ${cur.st+1} 段 · ${STAGES[cur.st]}`;
+  $('#narr').innerHTML=cur.narr;
+  $('#count').textContent=`${i+1} / ${S.length}`;
+  $('#prev').disabled=i===0; $('#next').disabled=i===S.length-1;
+  $('#next').textContent=cur.wait&&i<S.length-1?'替李然选「推到 12/23」':'下一步';
+
+  // PRD
+  let prd=`<div class="prd-title">会员到期续费提醒 <span>${st.changed.size?'<del>v1.2</del> <ins>v1.3</ins>':'v1.2'}</span></div><div class="prd-meta">作者：王敏（产品）· 12/06 · 已同步给全员</div>`;
+  for(const [id,sec] of Object.entries(PRD0)){
+    let cls=st.changed.has(id)?'changed':'';
+    if(st.issue===id) cls='issue';
+    if(cur.changed===id) cls='changed';
+    if(st.focus===id) cls='focus';
+    const fl=cls==='issue'?'<span class="flag r">会上有疑问</span>':cls==='changed'?'<span class="flag g">已更新</span>':'';
+    prd+=`<div class="sec ${cls}" id="sec-${id}"><h3>${sec.h}${fl}</h3><div>${sec.b}</div></div>`;
+  }
+  prd+=`<div class="legend">🔵 正在讨论　🔴 会上有疑问　🟢 会上已确认并更新</div>`;
+  $('#prd').innerHTML=prd;
+  for(const [id,html] of Object.entries(st.edits)){const el=document.getElementById(id); if(el) el.innerHTML=html;}
+
+  // people
+  $('#people').innerHTML=
+    ['wangmin','zhouzhou','ajie'].map(id=>`<span class="pp">${av(id)}${P[id].n}·${P[id].role.split(' ')[0]}${youTag(id)}</span>`).join('')+
+    `<span class="pp">${av(0,1)}王敏的会议 Agent</span>`+
+    ['liran','chenyu'].map(id=>`<span class="pp proxy">${av(id)}${P[id].n}的 Agent（代参会）${youTag(id)}</span>`).join('');
+
+  // room
+  const room=$('#room');
+  if(!st.room.length) room.innerHTML='<div class="empty">会议还没开始。先看看左边的 PRD 和右边每个人的私有知识库。</div>';
+  else room.innerHTML=st.room.map(m=> m.type==='say'
+    ? `<div class="msg ${m.k0===i?'fresh':''}">${av(m.who)}<div><div class="who">${P[m.who].n} · ${P[m.who].role}${youTag(m.who)}</div><div class="bubble">${m.t}</div></div></div>`
+    : `<div class="msg agent ${m.k} ${m.k0===i?'fresh':''}">${av(0,1)}<div><div class="who">王敏的会议 Agent</div><div class="bubble">${m.t}</div></div></div>`
+  ).join('') + (st.summary?summaryHTML():'');
+  room.scrollTop=room.scrollHeight; setTimeout(()=>room.scrollTop=room.scrollHeight,60);
+
+  // out
+  const status={liran:'同一时间正在开：Q1 架构评审',chenyu:'在外拜访客户，不看消息'};
+  let out='';
+  for(const id of ['liran','chenyu']){
+    const kb=[...KB0[id],...st.kbNew[id]];
+    const hits=st.hits.who===id?st.hits.ids:[];
+    const newIds=(cur.kbNew&&cur.kbNew[0]===id)?[cur.kbNew[1].id]:[];
+    out+=`<div class="person ${st.active===id?'active':''}">
+      <div class="ph">${av(id)}<div><div class="nm">${P[id].n} · ${P[id].role}${youTag(id)}</div><div class="st">🔴 ${status[id]}</div></div></div>
+      <div class="kb"><h4>${P[id].n}的私有知识库 <i>（只有${P[id].n}的 Agent 能读）</i></h4>
+        ${kb.map(e=>`<div class="kbi ${hits.includes(e.id)?'hit':''} ${newIds.includes(e.id)?'new':''}"><span class="d">${e.d}</span>${e.t}</div>`).join('')}
+      </div>
+      ${id==='liran'&&st.phone?phoneHTML(st.picked):''}
+      <div class="thread">${st.threads[id].length>2?`<div class="t-empty" style="margin-bottom:6px">…更早 ${st.threads[id].length-2} 条对话已折叠</div>`:''}${st.threads[id].length?st.threads[id].slice(-2).map(m=>`<div class="am ${m.k} ${m.k0===i?'fresh':''}"><div class="from">${m.f}</div><div class="tx">${m.t}${(m.att||[]).map(a=>`<span class="att">${a}</span>`).join('')}</div></div>`).join(''):'<div class="t-empty">Agent 之间暂无对话</div>'}</div>
+    </div>`;
+  }
+  // organizer KB
+  out+=`<div class="person ${st.hitW?'active':''}"><div class="ph">${av('wangmin')}<div><div class="nm">王敏 · 会议组织者${youTag('wangmin')}</div><div class="st">🟢 在会议室。她的 Agent 就是这场会的会议 Agent</div></div></div>
+    <div class="kb"><h4>王敏的私有知识库 <i>（不公开，但她的会议 Agent 能用）</i></h4>${KB0.wangmin.map(e=>`<div class="kbi ${st.hitW===e.id?'hit':''}"><span class="d">${e.d}</span>${e.t}</div>`).join('')}</div></div>`;
+  $('#out').innerHTML=out;
+  document.querySelectorAll('.phone button[data-opt]').forEach(b=>b.onclick=()=>{ if(S[i].wait) go(i+1); });
+  const act=document.querySelector('.person.active'), ob=$('#out'); if(act) ob.scrollTop=act.offsetTop-ob.offsetTop-8;
+}
+
+function phoneHTML(picked){
+  const opts=['能，照旧 12/20 提测','提测推到 12/23，12/27 上线不变','我会后再回复'];
+  return `<div class="phone"><div class="pt">📱 李然的手机 · 来自「我的 Agent」· 他正在开 Q1 架构评审</div>
+    <p>续费提醒评审问：补月卡接口要 2 人天，12/20 还能提测吗？上线 12/27 不能动。你 12/16–18 在做支付对账。</p>
+    <div class="opts">${opts.map((o,k)=>`<button data-opt="${k}" class="${picked&&k===1?'pick':''}" ${picked?'disabled':''}>${picked&&k===1?'✓ ':''}${o}</button>`).join('')}</div>
+    ${picked?'<div class="hint">已回复 · 用时约 10 秒，李然没离开架构评审</div>':'<div class="hint">← 点一个选项，替李然回复（演示里选哪个都按 12/23 处理）</div>'}</div>`;
+}
+
+function summaryHTML(){
+  const persp = you==='liran'
+   ? '<p style="font-size:13px;color:var(--muted);margin-top:8px">以李然的视角：同一时间你在开架构评审，这场会里和你相关的两件事，一件你的 Agent 直接答了，一件你在手机上点了一下。</p>'
+   : '<p style="font-size:13px;color:var(--muted);margin-top:8px">以王敏（组织者）的视角：会上有三个问题需要不在场的人回答，你没有拉任何人进会，也没有会后挨个去问，你的 Agent 带着问题和依据去找了他们的 Agent。</p>';
+  return `<div class="summary"><h3>会议结论 · PRD v1.2 → v1.3</h3><ol>
+    <li>§6 依赖：到期接口需补月卡查询，约 2 人天（李然的 Agent 依据笔记直接答复）</li>
+    <li>§5 排期：提测 12/20 → 12/23，上线 12/27 不变（李然本人确认）</li>
+    <li>§3 提醒规则：短信只发到期前 1 天（陈雨的 Agent 按既定规则答复）</li></ol>
+    <div class="stat"><div><b>3</b>个问题找了不在场的人</div><div><b>0</b>人被拉进会</div><div><b>1 次</b>打扰本人，约 10 秒</div></div>${persp}</div>`;
+}
+
+let maxS=0; function maxStage(){return maxS}
+function go(n){ i=Math.max(0,Math.min(S.length-1,n)); maxS=Math.max(maxS,S[i].st); render(); }
+$('#next').onclick=()=>go(i+1);
+$('#prev').onclick=()=>go(i-1);
+$('#reset').onclick=()=>{stop();maxS=0;go(0)};
+function stop(){clearInterval(timer);timer=null;$('#auto').textContent='自动播放'}
+$('#auto').onclick=()=>{ if(timer){stop();return} $('#auto').textContent='暂停';
+  timer=setInterval(()=>{ if(i>=S.length-1){stop();return} go(i+1); },4200); };
+document.querySelectorAll('.persp button').forEach(b=>b.onclick=()=>{
+  you=b.dataset.you; document.querySelectorAll('.persp button').forEach(x=>x.classList.toggle('on',x===b)); render();});
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); });
+go(+(new URLSearchParams(location.search).get("step")||1)-1);
+</script>
+</body>
+</html>
